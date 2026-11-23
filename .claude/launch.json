@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "tour", "runtimeExecutable": "python", "runtimeArgs": ["server.py", "8360"], "port": 8360 } ] }

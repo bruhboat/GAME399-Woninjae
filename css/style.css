@@ -1,0 +1,75 @@
+:root{--ink:#14110e;--plank:#1b1713;--line:#4b3f30;--gold:#e8c766;--paper:#f3ece0;--jade:#2f7767;
+  --serif:"Nanum Myeongjo","Noto Serif KR",Batang,AppleMyungjo,serif;--sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:16px/1.65 var(--sans);word-break:keep-all}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#view.hit{cursor:pointer}#view.drag{cursor:grabbing}
+button{font:inherit;color:inherit;background:rgba(27,23,19,.85);border:1px solid var(--line);border-radius:4px;padding:8px 14px;min-height:42px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--gold)}
+button:focus-visible,#view:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--jade);border-color:var(--jade);color:#fff;font-weight:700}
+button.primary:hover{background:#3a8b79}
+/* 장소 이름: 기둥에 거는 주련처럼 세로로 */
+#plank{position:fixed;left:24px;top:24px;margin:0;writing-mode:vertical-rl;background:rgba(27,23,19,.96);border:1px solid var(--line);padding:20px 8px;font:700 24px/1.4 var(--serif);letter-spacing:.14em;color:var(--gold);pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.intro #plank{display:none}
+:lang(en) #plank{writing-mode:horizontal-tb;padding:8px 18px;letter-spacing:.01em;font-size:22px;max-width:max(200px,calc(100vw - 512px))}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:32px 24px max(16px,env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.5))}
+#bar>div{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+#spots button[aria-current]{border-color:var(--gold);color:var(--gold)}
+#tools button[aria-pressed=true]{border-color:var(--jade);background:var(--jade)}
+#list{position:fixed;right:24px;bottom:84px;background:rgba(27,23,19,.96);border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
+#list button{text-align:left;border-color:transparent;background:none}
+#list button:hover{background:rgba(255,255,255,.07)}
+#panel{--pp:24px;color-scheme:dark;position:fixed;right:24px;top:24px;width:min(440px,calc(100vw - 32px));background:rgba(27,23,19,.95);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;max-height:calc(100vh - 130px);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+/* 머리글은 불투명한 sticky 층으로 만들지 않는다: 일부 GPU에서 상하로 뒤집힌 자리에 흰 상자가 그려진다 */
+#pHead{position:relative;flex:none;padding:var(--pp) var(--pp) 0}
+#pScroll{min-height:0;overflow:auto;padding:0 var(--pp) var(--pp)}
+#panel h2{margin:0 40px 0 0;padding-bottom:12px;font:700 24px/1.3 var(--serif);color:var(--gold)}
+#panel p{margin:0 0 16px}
+#panel #pErr{color:#f0a88a;font-size:14px}
+#pAudio{display:flex;align-items:center;gap:12px;padding-bottom:16px}
+#pTime{font-variant-numeric:tabular-nums;font-size:13px;opacity:.85;white-space:nowrap}
+.track{flex:1;height:24px;display:flex;align-items:center;cursor:pointer;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+.track i{display:block;height:4px;width:0;background:var(--gold)}
+#pPhoto{margin:0 0 16px}
+#pPhoto .frame{position:relative;background:#0e0b09;border-radius:4px;overflow:hidden}
+#pZoom{display:block;width:100%;min-height:120px;padding:0;border:0;border-radius:0;background:none;cursor:zoom-in}
+#pZoom:focus-visible{outline-offset:-2px}
+#pImg{display:block;width:100%;height:auto;max-height:38vh;object-fit:contain}
+.solo #pImg{max-height:calc(100vh - 260px)}
+#pPhoto .nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:52px;font-size:26px}
+#pPrev{left:8px}#pNext{right:8px}
+#pPhoto figcaption{display:flex;justify-content:space-between;gap:16px;margin-top:8px;font-size:14px;line-height:1.5}
+#pPhoto figcaption:not(:has(:not(:empty))){display:none}
+#pCount{flex:none;font-variant-numeric:tabular-nums;opacity:.85}
+#panel #pText{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#pText.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+#pMore{margin-top:8px;min-height:36px;padding:4px 0;background:none;border:0;color:var(--gold);font-weight:700}
+#pMore:hover{text-decoration:underline;text-underline-offset:4px}
+.x{position:absolute;right:12px;top:12px;width:42px;padding:0;font-size:24px;line-height:1;background:none;border-color:transparent}
+#photo{position:fixed;inset:0;background:rgba(10,8,6,.94);display:flex;align-items:center;justify-content:center;gap:12px;padding:60px 24px 24px}
+#photo figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+#photo img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain;display:block}
+#photo figcaption{text-align:center}
+.nav{font-size:32px;line-height:1;width:48px;height:64px;padding:0;flex:none}
+#intro{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(15,12,9,.62)}
+#iTitle{margin:0;font:700 clamp(34px,6vw,64px)/1.2 var(--serif);color:var(--gold);text-wrap:balance}
+#iSub{margin:12px 0 28px;font-size:18px}
+#iLang{display:flex;width:max-content;margin:0 auto 20px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+#iLang button{border:0;border-radius:0;min-width:84px;letter-spacing:.06em}
+#iLang button[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
+#iLang button:focus-visible{outline-offset:-4px;outline-color:var(--paper)}
+#iLang button[aria-pressed=true]:focus-visible{outline-color:var(--ink)}
+#iStart{font-size:18px;padding:12px 28px}
+.hint{margin:20px 0 0;font-size:14px;opacity:.9}
+#loading{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:rgba(27,23,19,.85);padding:6px 16px;border-radius:4px;font-size:14px;pointer-events:none}
+@media(max-width:640px){
+  #plank{left:12px;top:12px;font-size:19px;padding:14px 6px}
+  :lang(en) #plank{font-size:18px;padding:8px 14px;max-width:calc(100vw - 24px)}
+  #bar{padding:24px 12px 12px}#bar button{padding:6px 10px;font-size:14px}
+  #panel{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:76vh;--pp:18px}
+  #pImg{max-height:28vh}.solo #pImg{max-height:56vh}
+  #list{right:12px;bottom:128px}
+  #photo{padding:60px 8px 8px}.nav{width:40px}
+}

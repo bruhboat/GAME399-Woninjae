@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>360° 둘러보기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="intro">
+<canvas id="view" tabindex="0" aria-label="360도 화면. 드래그하거나 방향키로 둘러볼 수 있습니다."></canvas>
+
+<h1 id="plank" aria-live="polite"></h1>
+<div id="loading" hidden>불러오는 중</div>
+
+<nav id="bar" hidden aria-label="장소와 해설">
+  <div id="spots"></div>
+  <div id="tools">
+    <button id="btnList" aria-expanded="false">해설 목록</button>
+    <button id="btnAmbient" aria-pressed="false">현장음</button>
+    <button id="btnFull">전체 화면</button>
+    <button id="btnVR" hidden>VR로 보기</button>
+  </div>
+</nav>
+<div id="list" hidden></div>
+
+<section id="panel" hidden role="dialog" aria-labelledby="pTitle">
+  <header id="pHead">
+  <button class="x" id="pClose" aria-label="닫기">×</button>
+  <h2 id="pTitle"></h2>
+  <div id="pAudio">
+    <button id="pPlay">일시정지</button>
+    <div class="track" id="pTrack"><i></i></div>
+    <span id="pTime"></span>
+  </div>
+  <p id="pErr" hidden></p>
+  </header>
+  <div id="pScroll">
+  <figure id="pPhoto">
+    <div class="frame">
+      <button id="pZoom" aria-label="사진 크게 보기"><img id="pImg" alt=""></button>
+      <button class="nav" id="pPrev" aria-label="이전 사진">‹</button>
+      <button class="nav" id="pNext" aria-label="다음 사진">›</button>
+    </div>
+    <figcaption><span id="pCap"></span><span id="pCount"></span></figcaption>
+  </figure>
+  <div id="pBody">
+    <p id="pText"></p>
+    <button id="pMore" aria-controls="pText" aria-expanded="false">더보기</button>
+  </div>
+  </div>
+</section>
+
+<div id="photo" hidden role="dialog" aria-label="사진">
+  <button class="nav" id="phPrev" aria-label="이전 사진">‹</button>
+  <figure><img id="phImg" alt=""><figcaption id="phCap"></figcaption></figure>
+  <button class="nav" id="phNext" aria-label="다음 사진">›</button>
+  <button class="x" id="phClose" aria-label="사진 닫기">×</button>
+</div>
+
+<div id="intro">
+  <div>
+    <p id="iTitle"></p>
+    <p id="iSub"></p>
+    <div id="iLang" role="group" aria-label="Language / 언어" hidden><button data-lang="en" lang="en">ENG</button><button data-lang="ko">KOR</button></div>
+    <button id="iStart" class="primary">둘러보기 시작</button>
+    <p class="hint" id="iHint">드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동</p>
+  </div>
+</div>
+
+<script src="tour.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
