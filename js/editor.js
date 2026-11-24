@@ -250,10 +250,10 @@ function position(o, link) {
 
 // 업로드처럼 시간이 걸리는 일이 끝났을 때, 그사이 다른 화면을 열었거나 되돌리기를 했어도 시작한 지점에 넣는다
 function apply(p, fn) {
-  const cur = Object.values(T.spots).flatMap(x => x.points).find(x => x === p || p.id && x.id === p.id);
-  if (!cur) throw new Error('파일은 올렸지만 해설 지점이 지워져 연결하지 못했습니다.');
+  const cur = [...Object.values(T.spots).flatMap(x => x.points), ...(T.quiz && T.quiz.items || [])].find(x => x === p || p.id && x.id === p.id);
+  if (!cur) throw new Error('파일은 올렸지만 넣을 곳이 지워져 연결하지 못했습니다.');
   fn(cur); changed(true);
-  if (!arriving && tab === 'spot' && (!sel || selected() === cur)) render();
+  if (!arriving && tab === 'spot' && (!sel || selected() === cur) || !arriving && tab === 'quiz' && qi !== null && T.quiz && T.quiz.items[qi] === cur) render();
 }
 // ── 유형과 아이콘 ──────────────────────────────────────
 function icon(k) {
@@ -305,7 +305,8 @@ function textBox(p) {
   const tip = h('p', { className: 'sub' }, '음성, 사진, 설명문이 모두 있으면 설명문은 두 줄만 보이고 "더보기"로 펼쳐집니다.');
   return h('div', { className: 'f' }, textField('', p, 'text', { rows: ws === 'en' ? 9 : 6, after: () => syncType(), aria: '설명문' }), tip);
 }
-function audioBox(p) {
+// textKey: 글로 음성을 만들 때 읽을 글 (해설 지점은 설명문, 퀴즈는 해설)
+function audioBox(p, textKey = 'text', textName = '설명문') {
   const box = h('div', { className: 'box' });
   const key = K('audio'), w = ws, cur = A.audioOf(p, ws);      // 시작한 작업 공간에 넣는다
   const set = path => apply(p, o => { o[key] = path; });
@@ -317,8 +318,8 @@ function audioBox(p) {
   const fol = follow(p, 'audio', '음성을'); if (fol) box.append(fol);
   const status = h('p', { className: 'sub', hidden: true });
   const tts = btn('글로 음성 만들기', guard(async () => {
-    const text = (w === 'en' ? p.textEn : p.text) || '';
-    if (!text.trim()) throw new Error(w === 'en' ? '영어 설명문을 먼저 써 주세요.' : '설명문을 먼저 써 주세요.');
+    const text = (w === 'en' ? p[textKey + 'En'] : p[textKey]) || '';
+    if (!text.trim()) throw new Error(`${w === 'en' ? '영어 ' : ''}${textName}을 먼저 써 주세요.`);
     if (w === 'en' && !(await api('/api/state')).tts) throw new Error('영어 음성을 만들려면 edit.bat 창을 닫고 다시 열어 주세요.');
     tts.disabled = true; tts.textContent = '만드는 중';
     try { const r = await api('/api/tts', { text, lang: w, name: w === 'en' ? `${p.id}-en` : p.id }); set(r.path); toast('글로 음성을 만들었습니다'); }
@@ -439,7 +440,7 @@ function renderQuiz() {
   if (qi !== null && !items[qi]) qi = null;
   if (qi !== null) return renderQuestion(items[qi], items);
   const ready = new Set(A.quizItems());
-  const add = () => { items.push({ text: '', choices: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer: 0, why: '' }); qi = items.length - 1; changed(true); render(); body.scrollTop = 0; };
+  const add = () => { let n = items.length + 1; while (items.some(q => q.id === `quiz-${n}`)) n++; items.push({ id: `quiz-${n}`, text: '', choices: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer: 0, why: '', audio: '' }); qi = items.length - 1; changed(true); render(); body.scrollTop = 0; };
   const s = h('select', {}, Object.entries(T.spots).map(([k, v]) => h('option', { value: k }, N(v, 'name')))); s.value = z.spot;
   s.onchange = () => { z.spot = s.value; changed(true); };
   body.append(
@@ -472,6 +473,7 @@ function renderQuestion(q, items) {
   body.append(btn('‹ 목록으로', () => { qi = null; render(); }, 'link'), h('h3', {}, `문항 ${i + 1}`),
     textField('문제', q, 'text', { rows: 3 }), h('h3', {}, '보기'), list,
     textField('해설 (답을 고른 뒤에 나옵니다)', q, 'why', { rows: 3 }),
+    h('h3', {}, '해설 음성'), h('p', { className: 'sub' }, '정답을 고르면 재생됩니다. 틀리면 재생되지 않습니다.'), audioBox(q, 'why', '해설'),
     h('div', { className: 'row' }, btn('↑ 앞으로', () => move(-1), 'sm', { disabled: i === 0 }), btn('↓ 뒤로', () => move(1), 'sm', { disabled: i === items.length - 1 })),
     btn('이 문항 지우기', () => { items.splice(i, 1); qi = null; changed(true); render(); toast('문항을 지웠습니다. 되돌리기로 되살릴 수 있습니다.'); }, 'danger'));
   const sh = shared('정답, 순서, 추가와 삭제는 KOR와 함께 씁니다.'); if (sh) body.append(sh);

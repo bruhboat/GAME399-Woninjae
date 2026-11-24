@@ -218,7 +218,7 @@ function startAudio() {
   const p = point;
   audio.play().catch(e => { if (p === point && e.name !== 'AbortError') failAudio(); });
 }
-function failAudio() { if (!point || !audioOf(point) || audioErr) return; audioErr = true; $('pAudio').hidden = true; $('pErr').hidden = false; $('pErr').textContent = `${tr('noAudio')}: ${audioOf(point)}`; duck(false); drawXR(); }
+function failAudio() { if (quiz) return failQuizSound(); if (!point || !audioOf(point) || audioErr) return; audioErr = true; $('pAudio').hidden = true; $('pErr').hidden = false; $('pErr').textContent = `${tr('noAudio')}: ${audioOf(point)}`; duck(false); drawXR(); }
 function closePoint() {
   closeQuiz();
   if (!point) return;
@@ -230,6 +230,7 @@ function duck(on) { const s = src[spotId]; if (s) s.video.volume = on ? .15 : .6
 const mmss = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 const playLabel = () => tr(!audio.paused ? 'pause' : audio.ended ? 'replay' : 'play');
 function sync() {
+  if (quiz && $('qPlay')) $('qPlay').textContent = playLabel();
   if (!point) return;
   $('pPlay').textContent = playLabel();
   $('pTrack').firstElementChild.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
@@ -267,7 +268,7 @@ $('pNext').onclick = $('phNext').onclick = () => showPhoto(photoIdx + 1);
 $('photo').onclick = e => { if (e.target === $('photo')) hidePhoto(); };
 
 // ── 퀴즈 ───────────────────────────────────────────────
-let quiz = null;     // {items, i, pick, score}  i === items.length 이면 결과
+let quiz = null;     // {items, i, pick, score, snd, sndErr}  i === items.length 이면 결과
 function openQuiz() {
   const items = quizItems(); if (busy || !items.length) return;
   closePoint(); note(''); quiz = { items, i: 0, pick: -1, score: 0 };
@@ -275,10 +276,17 @@ function openQuiz() {
   if (V.session) { openXRPanel(); return; }
   $('quiz').hidden = false; drawQuiz();
 }
-function closeQuiz() { if (!quiz) return; quiz = null; $('quiz').hidden = true; V.panel = null; }
-function pickQuiz(n) { if (!quiz || quiz.pick >= 0) return; quiz.pick = n; if (n === quiz.items[quiz.i].answer) quiz.score++; showQuiz(); }
-function nextQuiz() { if (!quiz || quiz.pick < 0) return; quiz.i++; quiz.pick = -1; showQuiz(); }
-function againQuiz() { if (!quiz) return; Object.assign(quiz, { i: 0, pick: -1, score: 0 }); showQuiz(); }
+function closeQuiz() { if (!quiz) return; stopQuizSound(); quiz = null; $('quiz').hidden = true; V.panel = null; }
+function pickQuiz(n) { if (!quiz || quiz.pick >= 0) return; quiz.pick = n; const q = quiz.items[quiz.i], ok = n === q.answer; if (ok) quiz.score++;
+  if (ok && audioOf(q)) { quiz.snd = audioOf(q); audio.src = quiz.snd; duck(true); playQuizSound(); }   // 정답이면 해설 음성
+  showQuiz();
+}
+function playQuizSound() { const z = quiz, i = quiz.i; audio.play().catch(e => { if (quiz === z && z.i === i && z.snd && e.name !== 'AbortError') failQuizSound(); }); }
+function failQuizSound() { if (!quiz || !quiz.snd || quiz.sndErr) return; quiz.sndErr = true; duck(false); showQuiz(); }
+function toggleQuizSound() { if (!quiz || !quiz.snd || quiz.sndErr) return; if (audio.paused) { if (audio.ended) audio.currentTime = 0; playQuizSound(); } else audio.pause(); }
+function stopQuizSound() { if (!quiz || !quiz.snd) return; quiz.snd = ''; quiz.sndErr = false; audio.pause(); audio.removeAttribute('src'); audio.load(); duck(false); }
+function nextQuiz() { if (!quiz || quiz.pick < 0) return; stopQuizSound(); quiz.i++; quiz.pick = -1; showQuiz(); }
+function againQuiz() { if (!quiz) return; stopQuizSound(); Object.assign(quiz, { i: 0, pick: -1, score: 0 }); showQuiz(); }
 const showQuiz = () => V.session ? drawXR() : drawQuiz();
 const choicesOf = q => q.choices.map((c, n) => [n, L(c, 'text').trim()]).filter(x => x[1]);
 const scoreText = () => lang === 'en' ? `You got ${quiz.score} out of ${quiz.items.length} right.` : `${quiz.items.length}문제 중 ${quiz.score}문제를 맞혔습니다.`;
@@ -305,7 +313,9 @@ function drawQuiz() {
       const why = E('div', 'why'), act = E('div', 'act'), next = B(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), 'primary', nextQuiz);
       why.setAttribute('role', 'status'); why.append(E('b', '', tr(quiz.pick === q.answer ? 'right' : 'wrong')));
       if (L(q, 'why').trim()) why.append(E('p', '', L(q, 'why').trim()));
-      act.append(next); body.append(why, act); focus = next;
+      if (quiz.sndErr) why.append(E('p', 'n', `${tr('noAudio')}: ${quiz.snd}`));
+      act.append(next); if (quiz.snd && !quiz.sndErr) { const b = B(playLabel(), '', toggleQuizSound); b.id = 'qPlay'; act.append(b); }
+      body.append(why, act); focus = next;
     } else focus = opts.firstChild;
   }
   focus.focus({ preventScroll: true });
@@ -333,7 +343,7 @@ function drawQuizXR() {
       const ok = done && n === q.answer, no = done && n === quiz.pick && !ok;
       box(ok ? `${text} (${tr('ok')})` : no ? `${text} (${tr('mine')})` : text, ok ? '#2f7767' : no ? '#8f2f24' : '#2a231c', done ? null : () => pickQuiz(n));
     }
-    if (done) { H += 10; lines(tr(quiz.pick === q.answer ? 'right' : 'wrong'), 40, true, GOLD, 4); if (L(q, 'why').trim()) lines(L(q, 'why').trim(), 36, false, PAPER, 20); box(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), '#2f7767', nextQuiz, 340); }
+    if (done) { H += 10; lines(tr(quiz.pick === q.answer ? 'right' : 'wrong'), 40, true, GOLD, 4); if (L(q, 'why').trim()) lines(L(q, 'why').trim(), 36, false, PAPER, 20); if (quiz.sndErr) lines(tr('noAudio'), 32, false, '#f0a88a', 16); else if (quiz.snd) box(playLabel(), '#2a231c', toggleQuizSound, 340); box(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), '#2f7767', nextQuiz, 340); }
   }
   H = Math.round(H + 36);
   if (xc.height !== H) { xc.height = H; if (xtex) { V.gl.deleteTexture(xtex); xtex = null; } }

@@ -310,6 +310,7 @@ window.TOUR = {
     "pitch": 4.0,
     "items": [
       {
+        "id": "quiz-1",
         "text": "'첨소문'의 '첨소'는 무엇을 뜻하나요?",
         "textEn": "What does 'cheomso' in Cheomsomun Gate (瞻掃門) mean?",
         "choices": [
@@ -332,9 +333,12 @@ window.TOUR = {
         ],
         "answer": 1,
         "why": "유교 예법에서 '첨소'는 성묘하고 잡초를 베며 주변을 정갈하게 하는 일을 뜻합니다.",
-        "whyEn": "In Confucian etiquette, 'cheomso' means paying respects at the graves, cutting the weeds, and keeping the surroundings neat."
+        "whyEn": "In Confucian etiquette, 'cheomso' means paying respects at the graves, cutting the weeds, and keeping the surroundings neat.",
+        "audio": "media/audio/quiz-1-tts.wav",
+        "audioEn": "media/audio/quiz-1-en-tts.wav"
       },
       {
+        "id": "quiz-2",
         "text": "방 지를 네모난 모양으로 만든 까닭은 무엇인가요?",
         "textEn": "Why was Bangji Pond (方池) made square?",
         "choices": [
@@ -357,9 +361,12 @@ window.TOUR = {
         ],
         "answer": 2,
         "why": "동양의 전통 우주관을 반영한 모양으로, 화재를 막고 기운을 다스린다는 의미도 담고 있습니다.",
-        "whyEn": "Its shape reflects the traditional East Asian view of the universe. It is also meant to ward off fire and keep the energy of the site in balance."
+        "whyEn": "Its shape reflects the traditional East Asian view of the universe. It is also meant to ward off fire and keep the energy of the site in balance.",
+        "audio": "media/audio/quiz-2-tts.wav",
+        "audioEn": "media/audio/quiz-2-en-tts.wav"
       },
       {
+        "id": "quiz-3",
         "text": "돈인재, 율수실, 승휴당의 지붕에 얹은, 시간이 지날수록 푸른빛이 깊어지는 기와는 무엇인가요?",
         "textEn": "What covers the roofs of Doninjae, Yulsusil and Seunghyudang, turning a deeper blue-green over time?",
         "choices": [
@@ -382,9 +389,12 @@ window.TOUR = {
         ],
         "answer": 0,
         "why": "세 건물에 모두 동기와를 얹어 통일감을 줍니다.",
-        "whyEn": "All three buildings are roofed with copper tiles, giving them a unified look."
+        "whyEn": "All three buildings are roofed with copper tiles, giving them a unified look.",
+        "audio": "media/audio/quiz-3-tts.wav",
+        "audioEn": "media/audio/quiz-3-en-tts.wav"
       },
       {
+        "id": "quiz-4",
         "text": "전통 재실에서 승휴당과 같은 '동재'는 어떤 공간이었나요?",
         "textEn": "In a traditional ritual house, what was an east hall (dongjae) such as Seunghyudang (承休堂) used for?",
         "choices": [
@@ -407,9 +417,12 @@ window.TOUR = {
         ],
         "answer": 3,
         "why": "제례에 참여하는 제관들이 머물거나, 후손들이 학문을 닦고 휴식하던 공간입니다.",
-        "whyEn": "Officiants taking part in ancestral rites stayed there, and descendants used it to study and rest."
+        "whyEn": "Officiants taking part in ancestral rites stayed there, and descendants used it to study and rest.",
+        "audio": "media/audio/quiz-4-tts.wav",
+        "audioEn": "media/audio/quiz-4-en-tts.wav"
       },
       {
+        "id": "quiz-5",
         "text": "주련 '원인재흘 휘비조혁(源仁齋屹 翬飛鳥革)'은 우뚝 솟은 원인재를 무엇에 빗대었나요?",
         "textEn": "In the juryeon 'Woninjae heul, hwibi johyeok (源仁齋屹 翬飛鳥革)', what is the towering Woninjae compared to?",
         "choices": [
@@ -432,7 +445,9 @@ window.TOUR = {
         ],
         "answer": 1,
         "why": "\"높직한 저 원인재, 꿩이 날고 새가 나는 듯하다네\"라는 뜻입니다.",
-        "whyEn": "The line means \"Woninjae stands tall, like a pheasant in flight, like a bird on the wing.\""
+        "whyEn": "The line means \"Woninjae stands tall, like a pheasant in flight, like a bird on the wing.\"",
+        "audio": "media/audio/quiz-5-tts.wav",
+        "audioEn": "media/audio/quiz-5-en-tts.wav"
       }
     ]
   }

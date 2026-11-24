@@ -6,7 +6,7 @@
 - 사용자는 에디터를 열어 둔 채 일할 수 있다. `tour.js`를 고쳤으면 에디터를 새로고침하라고 알려 준다(에디터는 그 사이 바뀐 파일을 덮어쓰지 않고 경고한다).
 - `360_videos/` 원본과 사용자가 넣은 `media/audio`, `media/photo` 파일은 지우거나 덮어쓰지 않는다.
 - 영어: `tour.js`의 같은 이름 + `En`(`titleEn`, `subtitleEn`, `nameEn`, `labelEn`, `textEn`, `captionEn`), 화면 글자는 `js/app.js`의 `UI`. 한자는 번역하지 않고 그대로 둔다. `audioEn`·`photosEn`·`iconEn`은 ENG 전용 값으로, 없으면 KOR 것을 쓰고 빈 값(`""`, `[]`)이면 ENG에는 없음(아이콘은 자동)이라는 뜻이다. "영어 번역 다시 맞춰 줘"는 한국어와 어긋나거나 빈 `En`만 고친다.
-- 퀴즈: `tour.js`의 `quiz`(`label`, `spot`, `yaw`, `pitch`, `items[]`: `text`, `choices[].text`, `answer`(0부터), `why`와 각각의 `En`). 모든 장소를 둘러본 뒤 `spot`에서만 보인다. 화면은 `js/app.js`의 "퀴즈"(PC는 DOM, VR은 캔버스). `퀴즈.md`는 처음 문항의 기록이고 투어는 `tour.js`를 쓴다.
+- 퀴즈: `tour.js`의 `quiz`(`label`, `spot`, `yaw`, `pitch`, `items[]`: `text`, `choices[].text`, `answer`(0부터), `why`, `audio`와 각각의 `En`; `audio`는 정답일 때만 재생). 모든 장소를 둘러본 뒤 `spot`에서만 보인다. 화면은 `js/app.js`의 "퀴즈"(PC는 DOM, VR은 캔버스). `퀴즈.md`는 처음 문항의 기록이고 투어는 `tour.js`를 쓴다.
 - 불투명 배경의 `position:sticky` 층을 화면 위에 만들지 않는다(일부 GPU에서 상하가 뒤집힌 자리에 흰 상자가 그려진다).
 
 ## "영상 수정 요청 처리해 줘"
