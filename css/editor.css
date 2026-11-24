@@ -25,13 +25,13 @@ body{--dock:400px}
 #editor .path{word-break:break-all}
 #editor .err{color:#f0a88a;opacity:1}
 #editor .f{display:flex;flex-direction:column;gap:4px;font-size:14px}
-#editor input:not([type=range]),#editor textarea,#editor select{font:inherit;font-size:15px;color:var(--paper);background:#100d0b;border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:40px;color-scheme:dark}
+#editor input:not([type=range]):not([type=radio]),#editor textarea,#editor select{font:inherit;font-size:15px;color:var(--paper);background:#100d0b;border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:40px;color-scheme:dark}
 #editor textarea{resize:vertical;line-height:1.6}
 #editor input:focus-visible,#editor textarea:focus-visible,#editor select:focus-visible{outline:2px solid var(--gold);outline-offset:0}
 #editor input[type=range]{width:100%;accent-color:var(--gold)}
 #editor .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 #editor .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:12px}
-#editor .tabs button{flex:1;padding:4px 6px;font-size:14px;background:none;border-color:transparent}
+#editor .tabs button{flex:1 0 auto;padding:4px 6px;font-size:14px;background:none;border-color:transparent}
 #editor .tabs button[aria-pressed=true]{background:#2a231c;border-color:var(--gold);color:var(--gold)}
 #editor ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 #editor .item{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;white-space:normal}
@@ -83,3 +83,7 @@ body:not(.editing):has(#eBack:not([hidden])) #panel{top:80px}
 #editor .pair .ko{white-space:pre-line;overflow-wrap:anywhere;font-size:14.5px;line-height:1.6;max-height:220px;overflow:auto;padding:8px 10px;border-radius:4px;background:rgba(255,255,255,.06)}
 #editor .pair .ko.none{opacity:.6}
 #editor .shared{border-top:1px solid var(--line);padding-top:12px}
+/* 퀴즈 */
+#editor .choice{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#editor .ans{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;cursor:pointer}
+#editor .ans input{width:18px;height:18px;accent-color:var(--gold)}

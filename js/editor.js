@@ -59,7 +59,8 @@ const lacks = (o, ...keys) => keys.filter(k => (o[k] || '').trim() && !(o[k + 'E
 const lacksPoint = p => lacks(p, 'label', 'text') + (p.photosEn || p.photos || []).reduce((n, f) => n + lacks(f, 'caption'), 0);
 const N = (o, k) => ws === 'en' && (o[k + 'En'] || '').trim() || o[k] || '';   // 지금 작업 공간의 글
 const lacksSpot = s => lacks(s, 'name') + s.links.reduce((n, l) => n + lacks(l, 'label'), 0) + s.points.reduce((n, p) => n + lacksPoint(p), 0);
-const lacksAll = () => lacks(T, 'title', 'subtitle') + Object.values(T.spots).reduce((n, s) => n + lacksSpot(s), 0);
+const lacksQuiz = q => lacks(q, 'text', 'why') + (q.choices || []).reduce((n, c) => n + lacks(c, 'text'), 0);
+const lacksAll = () => lacks(T, 'title', 'subtitle') + (T.quiz ? lacks(T.quiz, 'label') + (T.quiz.items || []).reduce((n, q) => n + lacksQuiz(q), 0) : 0) + Object.values(T.spots).reduce((n, s) => n + lacksSpot(s), 0);
 function showWs() {
   const n = lacksAll();
   wsBtns.en.textContent = n ? `ENG · 빠진 번역 ${n}` : 'ENG';
@@ -150,12 +151,16 @@ const spot = () => T.spots[A.spot];
 const listOf = type => type === 'point' ? spot().points : spot().links;
 const selected = () => sel && spot() ? listOf(sel.type)[sel.i] : null;
 function fixSel() { if (!selected()) sel = null; }
-ed.isSelected = ref => !!ref && ref === selected();
+let qi = null;                      // 고치는 퀴즈 문항
+ed.isSelected = ref => !!ref && (ref === T.quiz ? tab === 'quiz' : ref === selected());
 ed.select = item => { if (item) pickRef(item.type, item.ref); else if (sel) { sel = null; render(); } };
 ed.dragEnd = item => { pickRef(item.type, item.ref); changed(true); };
 let arriving = null;
 ed.spot = () => { if (!arriving) sel = null; render(); };
-function pickRef(type, ref) { const i = listOf(type).indexOf(ref); if (i < 0) return; tab = 'spot'; sel = { type, i }; render(); body.scrollTop = 0; }
+function pickRef(type, ref) {
+  if (type === 'quiz') { tab = 'quiz'; sel = null; qi = null; render(); body.scrollTop = 0; return; }
+  const i = listOf(type).indexOf(ref); if (i < 0) return; tab = 'spot'; sel = { type, i }; render(); body.scrollTop = 0;
+}
 async function look(yaw, pitch) { const c = V.cam, y = c.yaw, p = c.pitch, d = norm180(yaw - y); await A.tween(450, k => { c.yaw = norm180(y + d * k); c.pitch = p + (pitch - p) * k; }); }
 function setPreview(on) {
   if (on && rec) return toast('녹음을 먼저 끝내 주세요', true);
@@ -191,11 +196,12 @@ function render() {
   body.replaceChildren();
   const cv = A.src[A.spot] && A.src[A.spot].video; if (cv && cv.paused && tab !== 'video') cv.play().catch(() => {});
   if (arriving) return renderArrive();
-  const tabs = [['spot', '장소'], ['video', '영상 수정 요청'], ['tour', '투어 정보']];
-  body.append(h('nav', { className: 'tabs' }, tabs.map(([k, n]) => btn(k === 'video' && openCount() ? `${n} ${openCount()}` : n, () => { tab = k; if (k !== 'spot') sel = null; render(); }, '', { 'aria-pressed': String(tab === k) }))));
+  const tabs = [['spot', '장소'], ['video', '영상 수정 요청'], ['quiz', '퀴즈'], ['tour', '투어 정보']];
+  body.append(h('nav', { className: 'tabs' }, tabs.map(([k, n]) => btn(k === 'video' && openCount() ? `${n} ${openCount()}` : n, () => { tab = k; if (k !== 'spot') sel = null; qi = null; render(); }, '', { 'aria-pressed': String(tab === k) }))));
   if (!spot()) return;
   if (tab === 'tour') return renderTour();
   if (tab === 'video') return renderVideo();
+  if (tab === 'quiz') return renderQuiz();
   if (!sel) return renderSpot();
   return sel.type === 'point' ? renderPoint(selected()) : renderLink(selected());
 }
@@ -421,6 +427,54 @@ function renderTour() {
   s.value = T.start; s.onchange = () => { T.start = s.value; changed(true); };
   body.append(textField('제목', T, 'title'), textField('첫 화면 안내 글', T, 'subtitle'), h('label', { className: 'f' }, '시작 장소', s),
     h('p', { className: 'sub' }, '새 장소를 추가하려면 360 영상을 변환해야 합니다. "영상 수정 요청"에 적어 두고 Claude Code에 맡겨 주세요.'));
+}
+
+// ── 화면: 퀴즈 ─────────────────────────────────────────
+function renderQuiz() {
+  const z = T.quiz, items = z && (z.items = z.items || []);
+  if (!z) {
+    body.append(h('p', { className: 'sub' }, '아직 퀴즈가 없습니다.'), btn('퀴즈 만들기', () => { T.quiz = { label: '퀴즈', labelEn: 'Quiz', spot: A.spot, yaw: r1(V.cam.yaw), pitch: r1(V.cam.pitch), items: [] }; changed(true); render(); }, 'primary'));
+    return;
+  }
+  if (qi !== null && !items[qi]) qi = null;
+  if (qi !== null) return renderQuestion(items[qi], items);
+  const ready = new Set(A.quizItems());
+  const add = () => { items.push({ text: '', choices: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer: 0, why: '' }); qi = items.length - 1; changed(true); render(); body.scrollTop = 0; };
+  const s = h('select', {}, Object.entries(T.spots).map(([k, v]) => h('option', { value: k }, N(v, 'name')))); s.value = z.spot;
+  s.onchange = () => { z.spot = s.value; changed(true); };
+  body.append(
+    h('p', { className: 'sub' }, '방문자가 모든 장소를 둘러본 뒤, 아래에서 정한 장소에 퀴즈 버튼이 나타납니다. 에디터와 미리보기에서는 늘 보입니다.'),
+    textField('이름', z, 'label'),
+    h('h3', {}, '문항'),
+    h('ul', { className: 'items' }, items.map((q, i) => {
+      const n = ws === 'en' ? lacksQuiz(q) : 0, ok = ready.has(q);
+      return h('li', {}, h('button', { type: 'button', className: 'item', onclick: () => { qi = i; render(); body.scrollTop = 0; } },
+        h('b', {}, `${i + 1}. ${N(q, 'text') || '문제 없음'}`), h('span', { className: !ok || n ? 'warn' : '' }, !ok ? '덜 채움' : n ? `빠진 번역 ${n}` : '')));
+    })),
+    btn('문항 추가', add),
+    h('h3', {}, '버튼 위치'),
+    h('label', { className: 'f' }, '버튼이 나타날 장소', s),
+    btn('지금 보는 화면 가운데에 놓기', () => { z.spot = A.spot; z.yaw = r1(V.cam.yaw); z.pitch = r1(V.cam.pitch); changed(true); render(); }),
+    h('p', { className: 'sub' }, '화면의 퀴즈 버튼을 끌어서도 옮길 수 있습니다.'));
+  const sh = shared('문항의 추가, 삭제, 순서, 정답과 버튼 위치는 KOR와 함께 씁니다.'); if (sh) body.append(sh);
+}
+function renderQuestion(q, items) {
+  q.choices = q.choices || [];
+  const i = qi, move = d => { items.splice(i + d, 0, items.splice(i, 1)[0]); qi = i + d; changed(true); render(); };
+  const list = h('div', { className: 'box', role: 'radiogroup', 'aria-label': '정답' });
+  q.choices.forEach((c, n) => {
+    const r = h('input', { type: 'radio', name: 'qans', checked: q.answer === n }); r.onchange = () => { q.answer = n; changed(true); };
+    list.append(h('div', { className: 'choice' }, textField(`보기 ${n + 1}`, c, 'text'),
+      h('div', { className: 'row' }, h('label', { className: 'ans' }, r, '정답'),
+        q.choices.length > 2 ? btn('빼기', () => { q.choices.splice(n, 1); if (q.answer === n) { q.answer = -1; toast('정답을 다시 골라 주세요', true); } else if (q.answer > n) q.answer--; changed(true); render(); }, 'sm push') : null)));
+  });
+  if (q.choices.length < 6) list.append(btn('보기 추가', () => { q.choices.push({ text: '' }); changed(true); render(); }));
+  body.append(btn('‹ 목록으로', () => { qi = null; render(); }, 'link'), h('h3', {}, `문항 ${i + 1}`),
+    textField('문제', q, 'text', { rows: 3 }), h('h3', {}, '보기'), list,
+    textField('해설 (답을 고른 뒤에 나옵니다)', q, 'why', { rows: 3 }),
+    h('div', { className: 'row' }, btn('↑ 앞으로', () => move(-1), 'sm', { disabled: i === 0 }), btn('↓ 뒤로', () => move(1), 'sm', { disabled: i === items.length - 1 })),
+    btn('이 문항 지우기', () => { items.splice(i, 1); qi = null; changed(true); render(); toast('문항을 지웠습니다. 되돌리기로 되살릴 수 있습니다.'); }, 'danger'));
+  const sh = shared('정답, 순서, 추가와 삭제는 KOR와 함께 씁니다.'); if (sh) body.append(sh);
 }
 
 // ── 화면: 영상 수정 요청 ───────────────────────────────

@@ -19,6 +19,10 @@ const UI = {
   more: ['더보기', 'Read more'], less: ['접기', 'Show less'],
   photo: ['사진', 'Photo'], zoom: ['사진 크게 보기', 'Enlarge photo'], prevPhoto: ['이전 사진', 'Previous photo'], nextPhoto: ['다음 사진', 'Next photo'], closePhoto: ['사진 닫기', 'Close photo'],
   prevX: ['이전 사진', 'Previous'], nextX: ['다음 사진', 'Next'], prevPage: ['이전 쪽', 'Back'], nextPage: ['다음 쪽', 'Next'],
+  quiz: ['퀴즈', 'Quiz'], quizNext: ['다음 문제', 'Next question'], quizEnd: ['결과 보기', 'See results'], quizAgain: ['다시 풀기', 'Try again'],
+  right: ['정답입니다', 'Correct'], wrong: ['아쉽지만 틀렸습니다', 'Not quite'], ok: ['정답', 'Answer'], mine: ['내가 고른 답', 'Your choice'],
+  quizHere: ['모든 장소를 둘러보셨습니다. 노란 퀴즈 버튼을 눌러 보세요.', 'You have visited every place. Press the yellow quiz button.'],
+  quizThere: ['모든 장소를 둘러보셨습니다. 퀴즈가 열린 곳', 'You have visited every place. The quiz is open at'],
   noVideo: ['영상을 열 수 없습니다', 'Cannot open the video'], noAudio: ['음성 파일을 재생할 수 없습니다', 'Cannot play the audio file'], noPhoto: ['사진을 찾을 수 없습니다', 'Photo not found'], noVR: ['VR을 시작할 수 없습니다', 'Cannot start VR']
 };
 let lang = 'ko';
@@ -28,11 +32,16 @@ const L = (o, k, l = lang) => (l === 'en' && (o[k + 'En'] || '').trim()) || o[k]
 const own = (o, k, l = lang) => l === 'en' && o[k + 'En'] !== undefined ? o[k + 'En'] : o[k];
 const audioOf = (p, l = lang) => own(p, 'audio', l) || '';
 const photosOf = (p, l = lang) => (p && own(p, 'photos', l) || []).filter(f => f.src);
+// 문제와 보기가 갖춰진 문항만 낸다
+const quizItems = () => ((T.quiz || {}).items || []).filter(q => (q.text || '').trim() && (q.choices || []).filter(c => (c.text || '').trim()).length > 1 && q.choices[q.answer] && q.choices[q.answer].text.trim());
+// 퀴즈는 정해진 장소(안마당)에서, 모든 장소를 둘러본 뒤에만 보인다. 에디터에서는 늘 보인다
+const quizAt = id => !!T.quiz && T.quiz.spot === id && (EDIT ? quizItems().length > 0 || ed.on : quizItems().length > 0 && Object.keys(T.spots).every(k => visited.has(k)));
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = $('iTitle').textContent = L(T, 'title'); $('iSub').textContent = L(T, 'subtitle');
   for (const [id, k] of [['iStart', 'start'], ['iHint', 'hint'], ['btnList', 'list'], ['btnAmbient', 'ambient'], ['btnFull', 'full'], ['btnVR', 'vr'], ['pMore', 'more']]) $(id).textContent = tr(k);
   for (const [id, k] of [['view', 'view'], ['bar', 'nav'], ['pClose', 'close'], ['pZoom', 'zoom'], ['pPrev', 'prevPhoto'], ['pNext', 'nextPhoto'], ['photo', 'photo'], ['phPrev', 'prevPhoto'], ['phNext', 'nextPhoto'], ['phClose', 'closePhoto']]) $(id).setAttribute('aria-label', tr(k));
+  $('qClose').setAttribute('aria-label', tr('close'));
   for (const b of $('iLang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 function setLang(l) {
@@ -79,6 +88,18 @@ function pointItem(p) {
   const k = .0017;
   return { kind: 'point', yaw: p.yaw, pitch: p.pitch, tex: V.canvasTexture(c), w: W * k, h: H * k, hover: 0, ref: p, type: 'point', act: () => openPoint(p) };
 }
+function quizItem(z) {
+  const text = L(z, 'label') || tr('quiz'), [, m] = canvas(1, 1); m.font = `700 44px ${FONT}`;
+  const tw = Math.ceil(m.measureText(text).width), W = Math.max(tw + 64, 140), H = 224, [c, g] = canvas(W, H), x = W / 2;
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14;
+  g.fillStyle = GOLD; g.beginPath(); g.arc(x, 66, 50, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = INK; g.lineWidth = 6; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = INK; g.font = `700 64px ${FONT}`; g.fillText('?', x, 70);
+  g.fillStyle = GOLD; rr(g, x - tw / 2 - 26, 140, tw + 52, 72, 8); g.fill();
+  g.fillStyle = INK; g.font = `700 44px ${FONT}`; g.fillText(text, x, 177);
+  return { kind: 'point', yaw: z.yaw, pitch: z.pitch, tex: V.canvasTexture(c), w: W * .0017, h: H * .0017, hover: 0, ref: z, type: 'quiz', act: openQuiz };
+}
 function arrowItem(l) {
   const [c, g] = canvas(384, 384);
   g.lineJoin = 'round'; g.lineCap = 'round';
@@ -97,6 +118,7 @@ function labelItem(l, arrow) {
 
 // ── 장소 ───────────────────────────────────────────────
 let spotId = null, busy = false, ambient = false, started = false;
+const visited = new Set(); let offered = false;
 const src = {};   // id -> {video, image}
 function source(id) {
   if (src[id]) return src[id];
@@ -119,6 +141,7 @@ function setItems(id) {
   const s = T.spots[id];
   for (const l of s.links) { const a = arrowItem(l); V.items.push(a, labelItem(l, a)); }
   for (const p of s.points) V.items.push(pointItem(p));
+  if (quizAt(id)) V.items.push(quizItem(T.quiz));
 }
 const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 const tweens = new Set();
@@ -145,6 +168,7 @@ async function go(id, link) {
   if (old) { V.drop(V.prev); V.prev = old; V.mix = 0; }
   if (V.session) { V.prevYaw = V.offset; V.offset = norm180(yaw - V.headYaw); }
   else { V.prevYaw = norm180(cam.yaw - yaw); cam.yaw = yaw; cam.pitch = s.startPitch || 0; }
+  visited.add(id);
   V.cur = nx; spotId = id; setItems(id); V.itemAlpha = 0;
   $('plank').textContent = L(s, 'name');
   renderNav(); ed.spot(id);
@@ -154,6 +178,9 @@ async function go(id, link) {
   if (old) { old.video.pause(); V.drop(old); V.prev = null; }
   await tween(300, k => { V.itemAlpha = started ? k : 0; });
   busy = false;
+  if (!offered && !EDIT && quizItems().length && T.spots[T.quiz.spot] && Object.keys(T.spots).every(k => visited.has(k))) {   // 다 둘러보면 퀴즈를 권한다
+    offered = true; note(quizAt(id) ? tr('quizHere') : `${tr('quizThere')}: ${L(T.spots[T.quiz.spot], 'name')}`); setTimeout(() => note(''), 6000);
+  }
   for (const l of s.links) if (T.spots[l.to]) source(l.to);   // 이웃 장소의 첫 화면을 미리 받아 둔다
 }
 
@@ -193,6 +220,7 @@ function startAudio() {
 }
 function failAudio() { if (!point || !audioOf(point) || audioErr) return; audioErr = true; $('pAudio').hidden = true; $('pErr').hidden = false; $('pErr').textContent = `${tr('noAudio')}: ${audioOf(point)}`; duck(false); drawXR(); }
 function closePoint() {
+  closeQuiz();
   if (!point) return;
   point = null; photoIdx = 0; audio.pause(); audio.removeAttribute('src'); audio.load();
   $('panel').hidden = true; $('photo').hidden = true; V.panel = null; duck(false);
@@ -238,6 +266,87 @@ $('pPrev').onclick = $('phPrev').onclick = () => showPhoto(photoIdx - 1);
 $('pNext').onclick = $('phNext').onclick = () => showPhoto(photoIdx + 1);
 $('photo').onclick = e => { if (e.target === $('photo')) hidePhoto(); };
 
+// ── 퀴즈 ───────────────────────────────────────────────
+let quiz = null;     // {items, i, pick, score}  i === items.length 이면 결과
+function openQuiz() {
+  const items = quizItems(); if (busy || !items.length) return;
+  closePoint(); note(''); quiz = { items, i: 0, pick: -1, score: 0 };
+  $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false);
+  if (V.session) { openXRPanel(); return; }
+  $('quiz').hidden = false; drawQuiz();
+}
+function closeQuiz() { if (!quiz) return; quiz = null; $('quiz').hidden = true; V.panel = null; }
+function pickQuiz(n) { if (!quiz || quiz.pick >= 0) return; quiz.pick = n; if (n === quiz.items[quiz.i].answer) quiz.score++; showQuiz(); }
+function nextQuiz() { if (!quiz || quiz.pick < 0) return; quiz.i++; quiz.pick = -1; showQuiz(); }
+function againQuiz() { if (!quiz) return; Object.assign(quiz, { i: 0, pick: -1, score: 0 }); showQuiz(); }
+const showQuiz = () => V.session ? drawXR() : drawQuiz();
+const choicesOf = q => q.choices.map((c, n) => [n, L(c, 'text').trim()]).filter(x => x[1]);
+const scoreText = () => lang === 'en' ? `You got ${quiz.score} out of ${quiz.items.length} right.` : `${quiz.items.length}문제 중 ${quiz.score}문제를 맞혔습니다.`;
+function drawQuiz() {
+  const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const B = (text, cls, fn) => { const b = E('button', cls, text); b.onclick = fn; return b; };
+  const body = $('qBody'), N = quiz.items.length; let focus = $('qClose');
+  $('qTitle').textContent = L(T.quiz, 'label') || tr('quiz'); $('qBox').scrollTop = 0;
+  if (quiz.i >= N) {
+    const act = E('div', 'act'), again = B(tr('quizAgain'), 'primary', againQuiz);
+    act.append(again, B(tr('close'), '', endQuiz)); focus = again;
+    const t = E('p', '', scoreText()); t.setAttribute('role', 'status');
+    body.replaceChildren(E('p', 'score', `${quiz.score} / ${N}`), t, act);
+  } else {
+    const q = quiz.items[quiz.i], done = quiz.pick >= 0, opts = E('div', 'opts');
+    for (const [n, text] of choicesOf(q)) {
+      const b = B('', '', () => pickQuiz(n)); b.append(E('span', '', text)); b.disabled = done;
+      if (done && n === q.answer) { b.className = 'ok'; b.append(E('b', '', tr('ok'))); }
+      else if (done && n === quiz.pick) { b.className = 'no'; b.append(E('b', '', tr('mine'))); }
+      opts.append(b);
+    }
+    body.replaceChildren(E('p', 'n', `${quiz.i + 1} / ${N}`), E('p', 'q', L(q, 'text')), opts);
+    if (done) {
+      const why = E('div', 'why'), act = E('div', 'act'), next = B(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), 'primary', nextQuiz);
+      why.setAttribute('role', 'status'); why.append(E('b', '', tr(quiz.pick === q.answer ? 'right' : 'wrong')));
+      if (L(q, 'why').trim()) why.append(E('p', '', L(q, 'why').trim()));
+      act.append(next); body.append(why, act); focus = next;
+    } else focus = opts.firstChild;
+  }
+  focus.focus({ preventScroll: true });
+  if (quiz.pick >= 0 && quiz.i < N) body.lastChild.scrollIntoView({ block: 'nearest' });
+}
+function endQuiz() { closeQuiz(); $('view').focus({ preventScroll: true }); }
+$('qClose').onclick = endQuiz;
+$('quiz').onclick = e => { if (e.target === $('quiz')) endQuiz(); };
+function drawQuizXR() {
+  const M = 60, N = quiz.items.length, end = quiz.i >= N, q = end ? null : quiz.items[quiz.i], done = !end && quiz.pick >= 0, g0 = xg;
+  const font = (px, b) => `${b ? '700 ' : ''}${px}px ${FONT}`;
+  // 그릴 것을 먼저 쌓아 높이를 정한다
+  const ops = []; let H = 150;
+  const lines = (text, px, b, color, gap) => { g0.font = font(px, b); const ls = wrapText(g0, text, XW - M * 2), y = H, lh = Math.round(px * 1.5); ops.push(g => { g.fillStyle = color; g.font = font(px, b); ls.forEach((l, i) => g.fillText(l, M, y + px + i * lh)); }); H += ls.length * lh + gap; };
+  const box = (text, fill, fn, w) => {
+    g0.font = font(36, true); const ls = wrapText(g0, text, (w || XW - M * 2) - 60), y = H, h = ls.length * 48 + 34, i = fn ? xbtn2.push({ x: M, y, w: w || XW - M * 2, h, fn }) - 1 : -1;
+    ops.push(g => { rr(g, M, y, w || XW - M * 2, h, 10); g.fillStyle = fill; g.fill(); const hot = i >= 0 && xhover === i; g.strokeStyle = hot ? GOLD : '#4b3f30'; g.lineWidth = hot ? 6 : 3; g.stroke(); g.fillStyle = '#fff'; g.font = font(36, true); ls.forEach((l, k) => g.fillText(l, M + 30, y + 54 + k * 48)); });
+    H += h + 14;
+  };
+  const xbtn2 = [{ x: XW - M - 170, y: 40, w: 170, h: 84, fn: closeQuiz }];
+  if (end) { lines(`${quiz.score} / ${N}`, 84, true, GOLD, 10); lines(scoreText(), 42, false, PAPER, 24); box(tr('quizAgain'), '#2f7767', againQuiz, 340); }
+  else {
+    lines(`${quiz.i + 1} / ${N}`, 30, false, PAPER, 6); lines(L(q, 'text'), 44, true, PAPER, 20);
+    for (const [n, text] of choicesOf(q)) {
+      const ok = done && n === q.answer, no = done && n === quiz.pick && !ok;
+      box(ok ? `${text} (${tr('ok')})` : no ? `${text} (${tr('mine')})` : text, ok ? '#2f7767' : no ? '#8f2f24' : '#2a231c', done ? null : () => pickQuiz(n));
+    }
+    if (done) { H += 10; lines(tr(quiz.pick === q.answer ? 'right' : 'wrong'), 40, true, GOLD, 4); if (L(q, 'why').trim()) lines(L(q, 'why').trim(), 36, false, PAPER, 20); box(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), '#2f7767', nextQuiz, 340); }
+  }
+  H = Math.round(H + 36);
+  if (xc.height !== H) { xc.height = H; if (xtex) { V.gl.deleteTexture(xtex); xtex = null; } }
+  xh = H; V.panel.h = V.panel.w * H / XW; xbtn = xbtn2;
+  const g = xg; g.clearRect(0, 0, XW, H); g.fillStyle = 'rgba(27,23,19,.96)'; rr(g, 4, 4, XW - 8, H - 8, 20); g.fill(); g.strokeStyle = '#4b3f30'; g.lineWidth = 4; g.stroke();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = GOLD; g.font = '700 56px "Nanum Myeongjo",Batang,serif'; g.fillText(L(T.quiz, 'label') || tr('quiz'), M, 104, XW - M * 2 - 200);
+  const b = xbtn[0]; rr(g, b.x, b.y, b.w, b.h, 10); g.fillStyle = '#2a231c'; g.fill(); g.strokeStyle = xhover === 0 ? GOLD : '#4b3f30'; g.lineWidth = xhover === 0 ? 6 : 3; g.stroke();
+  g.fillStyle = '#fff'; g.font = font(36, true); g.textAlign = 'center'; g.fillText(tr('close'), b.x + b.w / 2, b.y + b.h / 2 + 13); g.textAlign = 'left';
+  for (const f of ops) f(g);
+  xtex = V.canvasTexture(xc, xtex); V.panel.tex = xtex;
+}
+
 // ── VR 안의 패널 (DOM을 쓸 수 없어 캔버스에 그림) ────────
 const XW = 1120, XFOLD = 2, XPAGE = 11;
 let xc, xg, xtex, xbtn = [], xhover = -1, xpage = 0, xh = 800;
@@ -264,6 +373,7 @@ function wrapText(g, text, width) {
 }
 // 순서: 제목 - 음성 - 사진 - 설명문. 설명문을 펼치면 사진 자리까지 쓴다
 function drawXR() {
+  if (V.session && quiz && V.panel) return drawQuizXR();
   if (!V.session || !point || !V.panel) return;
   const TEXT = `38px ${FONT}`, LH = 58, M = 60, ph = photosOf(point), f = ph[photoIdx], text = L(point, 'text').trim();
   xg.font = TEXT;
@@ -372,6 +482,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   if (!started || e.target.closest?.('input,textarea,select,audio')) return;
   if (!$('photo').hidden) { if (e.key === 'Escape') hidePhoto(); else if (e.key === 'ArrowLeft') $('phPrev').hidden || $('phPrev').click(); else if (e.key === 'ArrowRight') $('phNext').hidden || $('phNext').click(); return; }
+  if (quiz) { if (e.key === 'Escape') endQuiz(); return; }
   if (e.key === 'Escape') { closePoint(); return; }
   if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); }
 });
@@ -397,6 +508,7 @@ function renderNav() {
     b.onclick = async () => { if (busy) return; $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false); const c = V.cam, y = c.yaw, q = c.pitch, d = norm180(p.yaw - y); vel = [0, 0]; openPoint(p); await tween(500, k => { c.yaw = norm180(y + d * k); c.pitch = q + (p.pitch - q) * k; }); };
     return b;
   }));
+  if (quizAt(spotId)) { const b = document.createElement('button'); b.textContent = L(T.quiz, 'label') || tr('quiz'); b.onclick = openQuiz; $('list').append(b); }
 }
 $('btnList').onclick = () => { const h = $('list').hidden = !$('list').hidden; $('btnList').setAttribute('aria-expanded', !h); };
 $('btnAmbient').onclick = () => { ambient = !ambient; $('btnAmbient').setAttribute('aria-pressed', ambient); const s = src[spotId]; if (s) s.video.muted = !ambient; };
@@ -432,7 +544,7 @@ document.addEventListener('visibilitychange', () => { const s = src[spotId]; if 
 V.itemAlpha = 0;
 go(T.start);
 function refresh() { if (!spotId) return; if (!busy) setItems(spotId); applyLang(); $('plank').textContent = L(T.spots[spotId], 'name'); renderNav(); }
-window.__tour = { T, V, ed, ICONS, partsOf, autoIcon, iconOf, own, audioOf, photosOf, setLang, get lang() { return lang; }, go, begin, refresh, openPoint, closePoint, tween, note, get spot() { return spotId; }, get busy() { return busy; }, audio, src };
+window.__tour = { T, V, ed, ICONS, partsOf, autoIcon, iconOf, own, audioOf, photosOf, quizItems, openQuiz, get quiz() { return quiz; }, setLang, get lang() { return lang; }, go, begin, refresh, openPoint, closePoint, tween, note, get spot() { return spotId; }, get busy() { return busy; }, audio, src };
 if (EDIT) {
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) $('iSub').textContent = '편집은 edit.bat으로 연 화면에서만 할 수 있습니다';
   else { const c = document.createElement('script'); c.src = 'js/editor.js'; document.body.append(c); }

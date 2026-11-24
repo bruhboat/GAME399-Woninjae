@@ -145,7 +145,8 @@ window.TOUR = {
           "labelEn": "Juryeon 1",
           "yaw": -46.4,
           "pitch": -0.1,
-          "text": "",
+          "text": "명인승휴 유래천력 (明禋承休 有來千曆)\n\n\"명인사(明禋舍), 승휴당(承休堂)과 함께 천년 만년 유지하리라.\"\n\n주련은 기둥에 세로로 걸어 두는 글귀입니다. 이 구절에는 원인재 경내의 두 건물 이름이 들어 있습니다. '명인'은 정결하게 올리는 제사를, '승휴'는 조상의 복을 이어받음을 뜻하며, 조상을 모시는 일이 오래도록 이어지기를 바라는 마음을 담고 있습니다.",
+          "textEn": "Myeongin seunghyu, yurae cheollyeok (明禋承休 有來千曆)\n\n\"Together, Myeonginsa (明禋舍) and Seunghyudang (承休堂) will endure for thousands of years.\"\n\nJuryeon are lines of verse hung vertically on the pillars of a building. This one contains the names of two buildings in the Woninjae compound. 'Myeongin' means a rite offered with purity, and 'seunghyu' means receiving the blessings handed down by one's ancestors. The line expresses the wish that the rites for the ancestors will continue for ages to come.",
           "audio": "",
           "photos": [
             {
@@ -153,7 +154,7 @@ window.TOUR = {
               "caption": ""
             }
           ],
-          "icon": "photo"
+          "icon": "mix"
         },
         {
           "id": "pond-4",
@@ -161,7 +162,8 @@ window.TOUR = {
           "labelEn": "Juryeon 2",
           "yaw": -33.2,
           "pitch": 0.1,
-          "text": "",
+          "text": "안토돈인 염조수덕 (安土敦仁 念祖修德)\n\n\"곳에 따라 안정을 찾는다는 돈인재(敦仁齋)요, 선조를 생각하면 덕을 닦아야 한다는 율수실(聿修室)일세.\"\n\n돈인재와 율수실의 이름에 담긴 뜻을 풀어 주는 구절입니다. 앞부분은 『주역』의 '안토돈호인(安土敦乎仁)', 뒷부분은 『시경』의 '무념이조 율수궐덕(無念爾祖 聿脩厥德)'과 이어집니다. 머무는 곳에서 편안히 어짊을 두텁게 하고, 조상을 생각하며 덕을 닦으라는 가르침입니다.",
+          "textEn": "Anto donin, yeomjo sudeok (安土敦仁 念祖修德)\n\n\"Doninjae (敦仁齋) is where one finds peace in one's place; Yulsusil (聿修室) is where one remembers the ancestors and cultivates virtue.\"\n\nThis line explains the meaning behind the names Doninjae and Yulsusil. Its first half echoes the Book of Changes (安土敦乎仁), and its second half echoes the Book of Songs (無念爾祖 聿脩厥德). It teaches us to be at peace where we live and deepen our benevolence, and to cultivate virtue as we remember our ancestors.",
           "audio": "",
           "photos": [
             {
@@ -169,7 +171,7 @@ window.TOUR = {
               "caption": ""
             }
           ],
-          "icon": "photo"
+          "icon": "mix"
         },
         {
           "id": "pond-5",
@@ -177,7 +179,8 @@ window.TOUR = {
           "labelEn": "Juryeon 3",
           "yaw": 5,
           "pitch": 2.6,
-          "text": "",
+          "text": "거거하옥 당량실욱 (渠渠廈屋 堂凉室燠)\n\n\"깊고도 넓은 재실 총총 들어섰으니, 온돌과 냉방 구비했어라.\"\n\n'당량실욱'은 마루는 시원하고 방은 따뜻하다는 뜻으로, 시원한 마루와 따뜻한 온돌방을 함께 갖춘 한옥의 특징을 보여 줍니다. '거거'는 집이 깊고 넓은 모습을 나타내며, 『시경』에도 '하옥거거(夏屋渠渠)'라는 표현이 나옵니다.",
+          "textEn": "Geogeo haok, dangnyang siruk (渠渠廈屋 堂凉室燠)\n\n\"Deep and spacious, the ritual houses stand close together, furnished with warm ondol and cool rooms.\"\n\n'Dangnyang siruk' means that the wooden-floored hall is cool and the rooms are warm. It describes a feature of the traditional Korean house (hanok), which combines a breezy wooden floor with rooms heated by ondol, the underfloor heating system. 'Geogeo' describes a deep and spacious house, and a similar phrase (夏屋渠渠) appears in the Book of Songs.",
           "audio": "",
           "photos": [
             {
@@ -185,7 +188,7 @@ window.TOUR = {
               "caption": ""
             }
           ],
-          "icon": "photo"
+          "icon": "mix"
         },
         {
           "id": "pond-6",
@@ -193,7 +196,8 @@ window.TOUR = {
           "labelEn": "Juryeon 4",
           "yaw": 42,
           "pitch": 1.4,
-          "text": "",
+          "text": "지정문화 월자당국 (指定文化 粤自當局)\n\n\"문화재의 지정은 당국의 올바른 정책일 거야.\"\n\n원인재가 문화재로 지정된 일을 담은 구절입니다. 조상과 건물을 기리는 다른 구절들과 달리, 문화유산을 지키는 오늘날의 이야기를 전합니다. 원인재는 현재 인천광역시 문화유산자료입니다.",
+          "textEn": "Jijeong munhwa, wolja dangguk (指定文化 粤自當局)\n\n\"Designating it as cultural heritage must be the right policy of the authorities.\"\n\nThis line refers to the designation of Woninjae as cultural heritage. While the other lines honor the ancestors and the buildings, this one tells a present-day story about protecting heritage. Woninjae is now listed as a Cultural Heritage Material of Incheon Metropolitan City.",
           "audio": "",
           "photos": [
             {
@@ -201,7 +205,7 @@ window.TOUR = {
               "caption": ""
             }
           ],
-          "icon": "photo"
+          "icon": "mix"
         },
         {
           "id": "pond-7",
@@ -209,7 +213,8 @@ window.TOUR = {
           "labelEn": "Juryeon 5",
           "yaw": 54.3,
           "pitch": 0.4,
-          "text": "",
+          "text": "원인재흘 휘비조혁 (源仁齋屹 翬飛鳥革)\n\n\"높직한 저 원인재, 꿩이 날고 새가 나는 듯하다네.\"\n\n우뚝 솟은 원인재의 모습을 꿩과 새가 날개를 펼치고 나는 모습에 빗댄 구절입니다. 궁실의 아름다움을 노래한 『시경』의 '여조사혁 여휘사비(如鳥斯革 如翬斯飛)'에서 온 표현입니다. '원인재'는 인천 이씨의 근원지라는 뜻입니다.",
+          "textEn": "Woninjae heul, hwibi johyeok (源仁齋屹 翬飛鳥革)\n\n\"Woninjae stands tall, like a pheasant in flight, like a bird on the wing.\"\n\nThis line compares the towering form of Woninjae to pheasants and birds spreading their wings in flight. The expression comes from the Book of Songs (如鳥斯革 如翬斯飛), in a poem praising the beauty of a palace. The name 'Woninjae' means the place of origin of the Incheon Yi clan.",
           "audio": "",
           "photos": [
             {
@@ -217,7 +222,7 @@ window.TOUR = {
               "caption": ""
             }
           ],
-          "icon": "photo"
+          "icon": "mix"
         }
       ]
     },
@@ -296,5 +301,139 @@ window.TOUR = {
         }
       ]
     }
+  },
+  "quiz": {
+    "label": "원인재 퀴즈",
+    "labelEn": "Woninjae Quiz",
+    "spot": "court",
+    "yaw": -36.0,
+    "pitch": 4.0,
+    "items": [
+      {
+        "text": "'첨소문'의 '첨소'는 무엇을 뜻하나요?",
+        "textEn": "What does 'cheomso' in Cheomsomun Gate (瞻掃門) mean?",
+        "choices": [
+          {
+            "text": "손님을 맞아 잔치를 베푸는 일",
+            "textEn": "Holding a feast for guests"
+          },
+          {
+            "text": "조상의 산소나 사당을 찾아뵙고 주변을 깨끗이 하는 일",
+            "textEn": "Visiting ancestors' graves or shrines and keeping the surroundings clean"
+          },
+          {
+            "text": "과거 시험을 준비하며 글을 읽는 일",
+            "textEn": "Reading to prepare for the state examination"
+          },
+          {
+            "text": "연못에 배를 띄우고 시를 짓는 일",
+            "textEn": "Composing poems while boating on a pond"
+          }
+        ],
+        "answer": 1,
+        "why": "유교 예법에서 '첨소'는 성묘하고 잡초를 베며 주변을 정갈하게 하는 일을 뜻합니다.",
+        "whyEn": "In Confucian etiquette, 'cheomso' means paying respects at the graves, cutting the weeds, and keeping the surroundings neat."
+      },
+      {
+        "text": "방 지를 네모난 모양으로 만든 까닭은 무엇인가요?",
+        "textEn": "Why was Bangji Pond (方池) made square?",
+        "choices": [
+          {
+            "text": "물고기를 기르기 쉬워서",
+            "textEn": "It made raising fish easier"
+          },
+          {
+            "text": "돌을 쌓기 쉬워서",
+            "textEn": "It made stacking the stones easier"
+          },
+          {
+            "text": "'하늘은 둥글고 땅은 네모나다'는 우주관을 담아서",
+            "textEn": "It reflects the belief that 'heaven is round and earth is square'"
+          },
+          {
+            "text": "주변 건물이 모두 네모나서",
+            "textEn": "All the buildings around it are square"
+          }
+        ],
+        "answer": 2,
+        "why": "동양의 전통 우주관을 반영한 모양으로, 화재를 막고 기운을 다스린다는 의미도 담고 있습니다.",
+        "whyEn": "Its shape reflects the traditional East Asian view of the universe. It is also meant to ward off fire and keep the energy of the site in balance."
+      },
+      {
+        "text": "돈인재, 율수실, 승휴당의 지붕에 얹은, 시간이 지날수록 푸른빛이 깊어지는 기와는 무엇인가요?",
+        "textEn": "What covers the roofs of Doninjae, Yulsusil and Seunghyudang, turning a deeper blue-green over time?",
+        "choices": [
+          {
+            "text": "동기와",
+            "textEn": "Copper tiles"
+          },
+          {
+            "text": "청자 기와",
+            "textEn": "Celadon tiles"
+          },
+          {
+            "text": "너와",
+            "textEn": "Wooden shingles"
+          },
+          {
+            "text": "볏짚",
+            "textEn": "Rice straw"
+          }
+        ],
+        "answer": 0,
+        "why": "세 건물에 모두 동기와를 얹어 통일감을 줍니다.",
+        "whyEn": "All three buildings are roofed with copper tiles, giving them a unified look."
+      },
+      {
+        "text": "전통 재실에서 승휴당과 같은 '동재'는 어떤 공간이었나요?",
+        "textEn": "In a traditional ritual house, what was an east hall (dongjae) such as Seunghyudang (承休堂) used for?",
+        "choices": [
+          {
+            "text": "곡식과 농기구를 보관하던 창고",
+            "textEn": "Storing grain and farm tools"
+          },
+          {
+            "text": "외적을 살피던 망루",
+            "textEn": "Watching for enemies"
+          },
+          {
+            "text": "말을 묶어 두던 마구간",
+            "textEn": "Keeping horses"
+          },
+          {
+            "text": "제관들이 머물며 몸과 마음을 정갈히 하던 곳",
+            "textEn": "Lodging for officiants, who purified body and mind there"
+          }
+        ],
+        "answer": 3,
+        "why": "제례에 참여하는 제관들이 머물거나, 후손들이 학문을 닦고 휴식하던 공간입니다.",
+        "whyEn": "Officiants taking part in ancestral rites stayed there, and descendants used it to study and rest."
+      },
+      {
+        "text": "주련 '원인재흘 휘비조혁(源仁齋屹 翬飛鳥革)'은 우뚝 솟은 원인재를 무엇에 빗대었나요?",
+        "textEn": "In the juryeon 'Woninjae heul, hwibi johyeok (源仁齋屹 翬飛鳥革)', what is the towering Woninjae compared to?",
+        "choices": [
+          {
+            "text": "구름 위로 오르는 용",
+            "textEn": "A dragon rising above the clouds"
+          },
+          {
+            "text": "날개를 펼치고 나는 꿩과 새",
+            "textEn": "A pheasant and a bird in flight"
+          },
+          {
+            "text": "바람에 흔들리는 소나무",
+            "textEn": "A pine tree swaying in the wind"
+          },
+          {
+            "text": "물 위에 핀 연꽃",
+            "textEn": "A lotus blooming on the water"
+          }
+        ],
+        "answer": 1,
+        "why": "\"높직한 저 원인재, 꿩이 날고 새가 나는 듯하다네\"라는 뜻입니다.",
+        "whyEn": "The line means \"Woninjae stands tall, like a pheasant in flight, like a bird on the wing.\""
+      }
+    ]
   }
 };
