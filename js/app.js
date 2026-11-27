@@ -23,6 +23,16 @@ const UI = {
   right: ['정답입니다', 'Correct'], wrong: ['아쉽지만 틀렸습니다', 'Not quite'], ok: ['정답', 'Answer'], mine: ['내가 고른 답', 'Your choice'],
   quizHere: ['모든 장소를 둘러보셨습니다. 노란 퀴즈 버튼을 눌러 보세요.', 'You have visited every place. Press the yellow quiz button.'],
   quizThere: ['모든 장소를 둘러보셨습니다. 퀴즈가 열린 곳', 'You have visited every place. The quiz is open at'],
+  rite: ['제사상 차리기', 'Set the Ritual Table'], riteNpc: ['원인재의 혼령', 'The spirit of Woninjae'],
+  riteIntro: ['잠깐만요! 저는 원인재를 떠나지 못한 혼령이에요. 오랫동안 아무도 제사상을 차려 주지 않아서 편히 쉴 수가 없어요. 퀴즈를 풀기 전에 저를 위해 상을 차려 주시겠어요?', "Wait! I'm a spirit who has never been able to leave Woninjae. No one has set out an offering table for me in a long time, so I cannot rest. Before the quiz, would you set the table for me?"],
+  riteStart: ['상 차리기', 'Set the table'], riteToQuiz: ['퀴즈 풀기', 'Start the quiz'],
+  riteAlmost: ['음식은 맞아요! 빛나는 자리에 놓아 주세요.', 'Right food! Now place it on the glowing spot.'],
+  ritePickFirst: ['아래 음식 상자에서 놓을 음식을 먼저 골라 주세요.', 'First choose a food from the inventory below.'],
+  riteDone: ['상이 모두 차려졌어요. 정성껏 차려 주신 덕분에 이제 편히 쉴 수 있겠어요. 고맙습니다…', 'The table is complete. Thanks to your care, I can finally rest in peace. Thank you…'],
+  riteRest: ['혼령이 편히 잠들었습니다. 이제 퀴즈를 풀어 볼까요?', 'The spirit is now at rest. Ready for the quiz?'],
+  riteFoods: ['음식 상자', 'Food inventory'], riteFront: ['앞 · 절하는 쪽', 'Front · offering side'],
+  riteSpot: ['놓을 자리', 'Empty spot'], ritePlace: ['여기에 놓기', 'Place here'],
+  riteNote: ['일반적인 전통 상차림입니다. 집안과 지역에 따라 다르며, 원인재의 실제 진설과 다를 수 있습니다.', 'General traditional arrangement. It varies by family and region and may differ from the actual arrangement at Woninjae.'],
   noVideo: ['영상을 열 수 없습니다', 'Cannot open the video'], noAudio: ['음성 파일을 재생할 수 없습니다', 'Cannot play the audio file'], noPhoto: ['사진을 찾을 수 없습니다', 'Photo not found'], noVR: ['VR을 시작할 수 없습니다', 'Cannot start VR']
 };
 let lang = 'ko';
@@ -220,7 +230,7 @@ function startAudio() {
 }
 function failAudio() { if (quiz) return failQuizSound(); if (!point || !audioOf(point) || audioErr) return; audioErr = true; $('pAudio').hidden = true; $('pErr').hidden = false; $('pErr').textContent = `${tr('noAudio')}: ${audioOf(point)}`; duck(false); drawXR(); }
 function closePoint() {
-  closeQuiz();
+  closeQuiz(); closeRite();
   if (!point) return;
   point = null; photoIdx = 0; audio.pause(); audio.removeAttribute('src'); audio.load();
   $('panel').hidden = true; $('photo').hidden = true; V.panel = null; duck(false);
@@ -271,6 +281,7 @@ $('photo').onclick = e => { if (e.target === $('photo')) hidePhoto(); };
 let quiz = null;     // {items, i, pick, score, snd, sndErr}  i === items.length 이면 결과
 function openQuiz() {
   const items = quizItems(); if (busy || !items.length) return;
+  if (!riteDone) return openRite();   // 처음에는 제사상 차리기를 마쳐야 퀴즈가 열린다
   closePoint(); note(''); quiz = { items, i: 0, pick: -1, score: 0 };
   $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false);
   if (V.session) { openXRPanel(); return; }
@@ -357,6 +368,241 @@ function drawQuizXR() {
   xtex = V.canvasTexture(xc, xtex); V.panel.tex = xtex;
 }
 
+// ── 제사상 차리기 (퀴즈 앞의 미니게임) ─────────────────
+// 혼령이 편히 쉬도록 음식을 상에 올린다. 한 번 마치면 그 방문 동안은 퀴즈가 바로 열린다.
+// 자리는 안내서(ancestral_rite_food_table_guide.pdf)의 일반적인 전통 상차림. 원인재의 진설도가 생기면 u, v를 고친다.
+// 순서는 안내서의 튜토리얼 순서. u: 상 왼쪽(0)~오른쪽(1), v: 상 뒤(0)~앞(1), w: 그릇 크기(원본 그림 기준)
+const RITE = [
+  { id: 'me', img: 'steamed_rice', ko: '메', en: 'Me', koDesc: '흰쌀밥', enDesc: 'steamed rice', u: .5, v: .9, w: .71,
+    say: ['먼저 메예요. 흰쌀밥을 담은 그릇이에요. 절하는 사람과 가장 가까운 상 앞쪽 가운데, 빛나는 자리에 놓아 주세요. 아래 음식 상자에서 끌어다 놓으면 돼요.', 'First, Me: a bowl of steamed white rice. It goes in the glowing spot at the front center, closest to where people bow. Drag it up from the food inventory below.'] },
+  { id: 'guk', img: 'soup', ko: '국', en: 'Guk', koDesc: '맑은 국', enDesc: 'soup', u: .34, v: .68, w: .8,
+    say: ['다음은 국이에요. 메 바로 뒤에 놓아요.', 'Next, Guk: a bowl of soup. It goes just behind the rice.'] },
+  { id: 'jeok', img: 'grilled_offering', ko: '적', en: 'Jeok', koDesc: '구운 고기', enDesc: 'grilled offering', u: .43, v: .42, w: 1,
+    say: ['이제 적이에요. 고기 등을 구워 올리는 음식이에요. 가운데 줄에 놓아 주세요.', 'Now Jeok: a grilled offering, usually meat. It goes in the middle row.'] },
+  { id: 'po', img: 'dried_fish', ko: '포', en: 'Po', koDesc: '말린 생선', enDesc: 'dried fish', u: .2, v: .42, w: 1,
+    say: ['포는 북어 같은 말린 생선이에요. 가운데 줄 왼쪽 끝에 놓아 주세요.', 'Po is dried fish, such as dried pollock. It goes at the left end of the middle row.'] },
+  { id: 'ganjang', img: 'soy_sauce', ko: '간장', en: 'Ganjang', koDesc: '간장 종지', enDesc: 'soy sauce', u: .89, v: .42, w: .68,
+    say: ['간장은 작은 종지에 담아요. 가운데 줄 오른쪽 끝이에요.', 'Ganjang is soy sauce in a small dish. It goes at the right end of the middle row.'] },
+  { id: 'pyeon', img: 'rice_cake', ko: '편', en: 'Pyeon', koDesc: '떡', enDesc: 'rice cake', u: .66, v: .14, w: 1,
+    say: ['편은 떡이에요. 상 뒤쪽 줄 오른쪽에 놓아 주세요.', 'Pyeon is Korean rice cake. It goes on the right side of the back row.'] },
+  { id: 'gwail', img: 'fruit', ko: '과일', en: 'Gwail', koDesc: '제철 과일', enDesc: 'fruit', u: .33, v: .14, w: 1,
+    say: ['마지막으로 과일이에요. 제철 과일을 뒤쪽 줄 왼쪽에 놓아 주세요.', 'Finally, Gwail: seasonal fruit. It goes on the left side of the back row.'] }
+];
+const RITE_INV = ['me', 'guk', 'pyeon', 'jeok', 'po', 'gwail', 'ganjang'];   // 음식 상자에 놓인 순서
+const RITE_PRAISE = [['좋아요', '맞아요', '잘했어요'], ['Well done', "That's right", 'Perfect']];
+// 상 그림 (1000x520). 상판은 뒤 160~840, 앞 40~960, 높이 90~370
+const TW = 1000, TH = 520;
+const TABLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}" aria-hidden="true">
+<defs>
+<linearGradient id="tTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2114"/><stop offset="1" stop-color="#7f3f24"/></linearGradient>
+<linearGradient id="tApron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c2b18"/><stop offset="1" stop-color="#36180c"/></linearGradient>
+<linearGradient id="tLeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#36180c"/><stop offset=".45" stop-color="#6a3420"/><stop offset="1" stop-color="#36180c"/></linearGradient>
+</defs>
+<ellipse cx="500" cy="504" rx="480" ry="14" fill="#000" opacity=".4"/>
+<path d="M170 400h30l-3 66h-24zM800 400h30l-3 66h-24z" fill="#2a1209"/>
+<path d="M114 470h772v9H114z" fill="#3a1a0d"/>
+<path d="M74 408h44l-6 84H80zM882 408h44l-6 84h-32z" fill="url(#tLeg)"/>
+<path d="M68 490h56v10a4 4 0 0 1-4 4H72a4 4 0 0 1-4-4zM876 490h56v10a4 4 0 0 1-4 4h-48a4 4 0 0 1-4-4z" fill="#2a1209"/>
+<path d="M40 370h920l-10 42H50z" fill="url(#tApron)"/>
+<path d="M40 371.5h920" stroke="#b5703f" stroke-width="3"/>
+<path d="M440 392q15-13 30 0t30 0 30 0M455 400q15 9 30 0m30 0q15 9 30 0" fill="none" stroke="#b5803f" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+<path d="M160 90h680l120 280H40z" fill="url(#tTop)" stroke="#a7633a" stroke-width="4" stroke-linejoin="round"/>
+<path d="M184 105h632l100 252H84z" fill="none" stroke="#ffd9a8" stroke-opacity=".13" stroke-width="3" stroke-linejoin="round"/>
+<g fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2.5" stroke-linecap="round">
+<path d="M196 140c140-12 300 10 420-4s150 6 190 2"/><path d="M170 196c160 14 260-16 420-2s200-8 250 4"/>
+<path d="M140 252c120-10 280 12 400 0s260 10 330-2"/><path d="M110 310c180 12 330-14 470 0s230-6 300 6"/>
+<path d="M330 170c60-6 120 4 170-2"/><path d="M560 280c50 6 110-4 160 2"/>
+</g>
+</svg>`;
+const TABLE_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TABLE_SVG);
+const spotXY = f => { const w = 680 + 240 * f.v; return [500 + (f.u - .5) * w, 90 + f.v * 280]; };
+const rowW = f => 180 * (.75 + .25 * f.v);       // 뒤로 갈수록 작게
+const foodW = f => rowW(f) * f.w;
+const riteFood = id => RITE.find(f => f.id === id);
+const foodSrc = f => `media/rite/${f.img}.png`, npcSrc = m => `media/rite/npc-${m}.png`;
+const two = a => a[lang === 'en' ? 1 : 0];
+const batchim = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 > 0; };
+const josa = (w, a, b) => w + (batchim(w) ? a : b);
+const riteImg = {};
+function riteImage(src) { let im = riteImg[src]; if (!im) { im = riteImg[src] = new Image(); im.onload = () => { if (rite && V.session) drawXR(); }; im.src = src; } return im; }
+
+let rite = null, riteDone = false;   // rite: {phase: intro|play|done|rest, step, placed, pick, mood, say:[ko,en], wrong, timer, n}
+function openRite() {
+  closePoint(); note('');
+  rite = { phase: 'intro', step: 0, placed: new Set(), pick: null, mood: 'neutral', say: UI.riteIntro, wrong: null, timer: 0, n: 0 };
+  for (const f of RITE) riteImage(foodSrc(f));
+  for (const m of ['neutral', 'happy', 'frustrated']) riteImage(npcSrc(m));
+  riteImage(TABLE_URL);
+  $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false);
+  if (V.session) { openXRPanel(); return; }
+  $('rite').hidden = false; drawRite(true);
+}
+function closeRite() { if (!rite) return; clearTimeout(rite.timer); rite = null; dragEnd(); $('rite').hidden = true; V.panel = null; }
+function endRite() { closeRite(); $('view').focus({ preventScroll: true }); }
+const showRite = () => V.session ? drawXR() : drawRite();
+function riteAsk() { if (!rite) return; rite.hold = false; rite.mood = 'neutral'; rite.say = RITE[rite.step].say; showRite(); }
+function riteStart() { if (!rite || rite.phase !== 'intro') return; rite.phase = 'play'; riteAsk(); }
+function riteRest() { if (!rite) return; rite.phase = 'rest'; rite.say = UI.riteRest; showRite(); }
+function riteQuiz() { riteDone = true; closeRite(); openQuiz(); }
+function ritePick(id) {
+  if (!rite || rite.phase !== 'play' || rite.hold || rite.placed.has(id)) return;
+  rite.pick = rite.pick === id ? null : id; showRite();
+}
+function riteHint() { if (!rite || rite.phase !== 'play') return; rite.mood = 'neutral'; rite.say = UI.ritePickFirst; showRite(); }
+// at: 놓은 자리(음식 id), 'table'(상 위 다른 곳), null(상 밖)
+function riteTry(id, at) {
+  if (!rite || rite.phase !== 'play' || rite.hold || rite.placed.has(id)) return;
+  if (at === null) { showRite(); return; }
+  const want = RITE[rite.step], f = riteFood(id);
+  clearTimeout(rite.timer); rite.pick = null;
+  if (id === want.id && at === want.id) {
+    rite.placed.add(id); rite.step++; rite.mood = 'happy'; rite.fresh = id;
+    const n = rite.n++ % 3;
+    if (rite.step >= RITE.length) { rite.phase = 'done'; rite.say = UI.riteDone; rite.timer = setTimeout(riteRest, reduce ? 1500 : 3000); }
+    else { rite.hold = true; rite.say = [`${RITE_PRAISE[0][n]}! ${josa(f.ko, '을', '를')} 올렸어요.`, `${RITE_PRAISE[1][n]}! ${f.en} is on the table.`]; rite.timer = setTimeout(riteAsk, 1300); }
+  } else if (id !== want.id) {
+    rite.mood = 'frustrated'; rite.wrong = id;
+    rite.say = [`그건 ${josa(f.ko, '이에요', '예요')}. 지금 필요한 건 ${want.ko}(${want.koDesc})${batchim(want.ko) ? '이에요' : '예요'}.`, `That's ${f.en} (${f.enDesc}). Right now I need ${want.en} (${want.enDesc}).`];
+  } else { rite.mood = 'neutral'; rite.say = UI.riteAlmost; }
+  showRite();
+}
+
+// PC 화면
+$('rTable').insertAdjacentHTML('afterbegin', TABLE_SVG);
+$('rClose').onclick = endRite;
+let drag = null, noClick = 0;    // drag: {id, x0, y0, pid, el}
+function drawRite(first) {
+  if (!rite || V.session) return;
+  const r = rite, E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const pct = (e, f, w) => { const [x, y] = spotXY(f); e.style.left = x / TW * 100 + '%'; e.style.top = y / TH * 100 + '%'; e.style.width = w / TW * 100 + '%'; };
+  const fk = $('rite').contains(document.activeElement) && document.activeElement.dataset.k;
+  $('rTitle').textContent = tr('rite'); $('rClose').setAttribute('aria-label', tr('close'));
+  $('rNpcImg').src = npcSrc(r.mood); $('rNpcImg').alt = tr('riteNpc'); $('rNpc').classList.toggle('gone', r.phase === 'rest');
+  $('rText').textContent = two(r.say);
+  const act = r.phase === 'intro' ? [tr('riteStart'), riteStart] : r.phase === 'rest' ? [tr('riteToQuiz'), riteQuiz] : null;
+  if (act) { const b = E('button', 'primary', act[0]); b.onclick = act[1]; b.dataset.k = 'act'; $('rAct').replaceChildren(b); } else $('rAct').replaceChildren();
+  $('rAct').hidden = !act;
+  // 상 위
+  const layer = [], want = r.phase === 'play' && !r.hold && RITE[r.step];
+  if (want) {
+    const g = E('button', 'ghost'); g.dataset.k = 'ghost'; pct(g, want, rowW(want) * 1.05);
+    g.setAttribute('aria-label', r.pick ? `${tr('ritePlace')}: ${two([riteFood(r.pick).ko, riteFood(r.pick).en])}` : tr('riteSpot'));
+    g.onclick = () => r.pick ? riteTry(r.pick, want.id) : riteHint();
+    layer.push(g);
+  }
+  for (const f of [...RITE].sort((a, b) => a.v - b.v)) if (r.placed.has(f.id)) {
+    const im = E('img', 'food' + (r.fresh === f.id ? ' new' : '')); im.src = foodSrc(f); im.alt = two([f.ko, f.en]); im.draggable = false; pct(im, f, foodW(f)); layer.push(im);
+  }
+  $('rLayer').replaceChildren(...layer);
+  $('rFront').textContent = tr('riteFront');
+  // 음식 상자
+  $('rInvTitle').textContent = tr('riteFoods');
+  $('rFoods').replaceChildren(...RITE_INV.map(id => {
+    const f = riteFood(id), done = r.placed.has(id), b = E('button', 'card' + (r.pick === id ? ' on' : '') + (done ? ' done' : '') + (r.wrong === id ? ' shake' : ''));
+    const im = E('img'); im.src = foodSrc(f); im.alt = ''; im.draggable = false;
+    b.append(im, E('b', '', two([f.ko, f.en])), E('span', '', two([f.koDesc, f.enDesc])));
+    b.dataset.k = id; b.disabled = done; b.setAttribute('aria-pressed', String(r.pick === id));
+    b.onclick = () => { if (performance.now() - noClick < 400) return; ritePick(id); if (rite && rite.pick === id && $('rLayer').querySelector('.ghost')) $('rLayer').querySelector('.ghost').focus({ preventScroll: true }); };
+    b.onpointerdown = e => dragStart(e, id, b);
+    b.onpointermove = dragMove; b.onpointerup = dragDrop; b.onpointercancel = dragEnd;
+    return b;
+  }));
+  $('rNote').textContent = tr('riteNote');
+  r.wrong = null; r.fresh = null;
+  const keep = fk && $('rite').querySelector(`[data-k="${fk}"]:not(:disabled)`);
+  if (first) ($('rAct').firstChild || $('rClose')).focus({ preventScroll: true });
+  else if (keep) keep.focus({ preventScroll: true });
+  else if (fk) ($('rAct').firstChild || $('rLayer').querySelector('.ghost') || $('rClose')).focus({ preventScroll: true });
+}
+function dragStart(e, id, b) {
+  if (e.button || !rite || rite.phase !== 'play' || rite.hold || rite.placed.has(id)) return;
+  drag = { id, x0: e.clientX, y0: e.clientY, pid: e.pointerId, el: null, w: b.firstChild.getBoundingClientRect().width };
+  try { b.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function dragMove(e) {
+  if (!drag || drag.pid !== e.pointerId) return;
+  if (!drag.el) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    const el = drag.el = new Image(); el.src = foodSrc(riteFood(drag.id)); el.className = 'rDrag'; el.alt = '';
+    el.style.width = Math.max(72, drag.w * 1.5) + 'px'; document.body.append(el);
+  }
+  drag.el.style.left = e.clientX + 'px'; drag.el.style.top = e.clientY + 'px';
+  const g = rite && $('rLayer').querySelector('.ghost'); if (g) g.classList.toggle('hot', dropAt(e.clientX, e.clientY) === RITE[rite.step].id);
+}
+function dragDrop(e) {
+  if (!drag || drag.pid !== e.pointerId) return;
+  const d = drag; dragEnd();
+  if (!d.el) return;       // 끌지 않고 누르면 click 으로 고른다
+  noClick = performance.now(); riteTry(d.id, dropAt(e.clientX, e.clientY));
+}
+function dragEnd() { if (!drag) return; if (drag.el) drag.el.remove(); drag = null; const g = $('rLayer').querySelector('.ghost'); if (g) g.classList.remove('hot'); }
+function dropAt(cx, cy) {
+  const b = $('rTable').getBoundingClientRect(), x = (cx - b.left) / b.width * TW, y = (cy - b.top) / b.height * TH;
+  let best = null, bd = Infinity;
+  for (const f of RITE) { const [fx, fy] = spotXY(f), d = Math.hypot(x - fx, (y - fy) * 1.5); if (d < bd) { bd = d; best = f; } }
+  if (best && bd < rowW(best) * .7) return best.id;
+  const k = Math.max(0, Math.min(1, (y - 90) / 280));
+  return y >= 70 && y <= 412 && Math.abs(x - 500) <= (680 + 240 * k) / 2 + 10 ? 'table' : null;
+}
+
+// VR 화면: 음식을 골라(누르고) 빛나는 자리를 눌러 놓는다
+function drawRiteXR() {
+  const r = rite, M = 60, g0 = xg, font = (px, b) => `${b ? '700 ' : ''}${px}px ${FONT}`;
+  const xb = [];
+  const NW = 150, NH = 300, BX = M + NW + 30, BW = XW - BX - M;
+  g0.font = font(34); const said = wrapText(g0, two(r.say), BW - 48), act = r.phase === 'intro' ? [tr('riteStart'), riteStart] : r.phase === 'rest' ? [tr('riteToQuiz'), riteQuiz] : null;
+  const bubH = said.length * 50 + 40 + (act ? 104 : 0), topH = Math.max(NH, bubH);
+  const ty = 150 + topH + 20, CW = (XW - M * 2 - 6 * 12) / 7, CH = 190, iy = ty + TH + 56;
+  const H = Math.round(iy + CH + 100);
+  if (xc.height !== H) { xc.height = H; if (xtex) { V.gl.deleteTexture(xtex); xtex = null; } }
+  xh = H; V.panel.h = V.panel.w * H / XW;
+  const g = xg; g.clearRect(0, 0, XW, H); g.fillStyle = 'rgba(27,23,19,.96)'; rr(g, 4, 4, XW - 8, H - 8, 20); g.fill(); g.strokeStyle = '#4b3f30'; g.lineWidth = 4; g.stroke();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = GOLD; g.font = '700 56px "Nanum Myeongjo",Batang,serif'; g.fillText(tr('rite'), M, 104, XW - M * 2 - 200);
+  const button = (label, x, y, w, h, fill, fn) => {
+    const i = xb.push({ x, y, w, h, fn }) - 1; rr(g, x, y, w, h, 10); g.fillStyle = fill; g.fill();
+    g.strokeStyle = xhover === i ? GOLD : '#4b3f30'; g.lineWidth = xhover === i ? 6 : 3; g.stroke();
+    g.fillStyle = '#fff'; g.font = font(36, true); g.textAlign = 'center'; g.fillText(label, x + w / 2, y + h / 2 + 13); g.textAlign = 'left';
+  };
+  button(tr('close'), XW - M - 170, 40, 170, 84, '#2a231c', closeRite);
+  // 혼령과 말풍선
+  rr(g, M, 150, NW, NH, 14); g.fillStyle = '#e8dcc6'; g.fill();
+  const ni = riteImage(npcSrc(r.mood));
+  if (ni.naturalWidth) { const s = Math.min((NW - 10) / ni.naturalWidth, (NH - 10) / ni.naturalHeight); g.globalAlpha = r.phase === 'rest' ? .2 : 1; g.drawImage(ni, M + (NW - ni.naturalWidth * s) / 2, 150 + NH - ni.naturalHeight * s - 5, ni.naturalWidth * s, ni.naturalHeight * s); g.globalAlpha = 1; }
+  rr(g, BX, 150, BW, bubH, 16); g.fillStyle = '#efe6d3'; g.fill();
+  g.beginPath(); g.moveTo(BX, 150 + 60); g.lineTo(BX - 18, 150 + 76); g.lineTo(BX, 150 + 92); g.fill();
+  g.fillStyle = '#2a1f14'; g.font = font(34); said.forEach((l, i) => g.fillText(l, BX + 24, 150 + 54 + i * 50));
+  if (act) button(act[0], BX + 24, 150 + said.length * 50 + 40, 320, 84, '#2f7767', act[1]);
+  // 상
+  const tb = riteImage(TABLE_URL); if (tb.naturalWidth) g.drawImage(tb, M, ty, TW, TH);
+  const want = r.phase === 'play' && !r.hold && RITE[r.step];
+  if (want) {
+    const [x, y] = spotXY(want), w = rowW(want) * 1.05, h = w / 2.4, i = xb.push({ x: M + x - w / 2, y: ty + y - h / 2, w, h, fn: () => r.pick ? riteTry(r.pick, want.id) : riteHint() }) - 1;
+    g.beginPath(); g.ellipse(M + x, ty + y, w / 2, h / 2, 0, 0, Math.PI * 2); g.fillStyle = xhover === i || r.pick ? 'rgba(232,199,102,.42)' : 'rgba(232,199,102,.18)'; g.fill();
+    g.setLineDash([14, 10]); g.strokeStyle = GOLD; g.lineWidth = 5; g.stroke(); g.setLineDash([]);
+  }
+  for (const f of [...RITE].sort((a, b) => a.v - b.v)) if (r.placed.has(f.id)) {
+    const im = riteImage(foodSrc(f)); if (!im.naturalWidth) continue;
+    const [x, y] = spotXY(f), w = foodW(f), h = w * im.naturalHeight / im.naturalWidth; g.drawImage(im, M + x - w / 2, ty + y - h * .78, w, h);
+  }
+  g.fillStyle = PAPER; g.font = font(28); g.textAlign = 'center'; g.fillText(tr('riteFront'), XW / 2, ty + TH + 36); g.textAlign = 'left';
+  // 음식 상자
+  RITE_INV.forEach((id, k) => {
+    const f = riteFood(id), done = r.placed.has(id), x = M + k * (CW + 12), on = r.pick === id;
+    const i = done || r.phase !== 'play' || r.hold ? -1 : xb.push({ x, y: iy, w: CW, h: CH, fn: () => ritePick(id) }) - 1;
+    rr(g, x, iy, CW, CH, 12); g.fillStyle = on ? '#dfeee8' : '#ece3d2'; g.fill();
+    if (on || xhover === i && i >= 0) { g.strokeStyle = on ? '#2f7767' : GOLD; g.lineWidth = 6; g.stroke(); }
+    const im = riteImage(foodSrc(f));
+    if (im.naturalWidth) { const s = Math.min((CW - 24) / im.naturalWidth, 96 / im.naturalHeight); g.globalAlpha = done ? .3 : 1; g.drawImage(im, x + (CW - im.naturalWidth * s) / 2, iy + 14 + (96 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); g.globalAlpha = 1; }
+    g.fillStyle = '#2a1f14'; g.textAlign = 'center'; g.font = font(30, true); g.fillText(two([f.ko, f.en]) + (done ? ' ✓' : ''), x + CW / 2, iy + 148, CW - 10);
+    g.font = font(20); g.fillText(two([f.koDesc, f.enDesc]), x + CW / 2, iy + 176, CW - 10); g.textAlign = 'left';
+  });
+  g.fillStyle = PAPER; g.globalAlpha = .75; g.font = font(24); g0.font = font(24);
+  wrapText(g, tr('riteNote'), XW - M * 2).slice(0, 2).forEach((l, i) => g.fillText(l, M, iy + CH + 44 + i * 34)); g.globalAlpha = 1;
+  xbtn = xb;
+  xtex = V.canvasTexture(xc, xtex); V.panel.tex = xtex;
+}
+
 // ── VR 안의 패널 (DOM을 쓸 수 없어 캔버스에 그림) ────────
 const XW = 1120, XFOLD = 2, XPAGE = 11;
 let xc, xg, xtex, xbtn = [], xhover = -1, xpage = 0, xh = 800;
@@ -383,6 +629,7 @@ function wrapText(g, text, width) {
 }
 // 순서: 제목 - 음성 - 사진 - 설명문. 설명문을 펼치면 사진 자리까지 쓴다
 function drawXR() {
+  if (V.session && rite && V.panel) return drawRiteXR();
   if (V.session && quiz && V.panel) return drawQuizXR();
   if (!V.session || !point || !V.panel) return;
   const TEXT = `38px ${FONT}`, LH = 58, M = 60, ph = photosOf(point), f = ph[photoIdx], text = L(point, 'text').trim();
@@ -492,6 +739,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   if (!started || e.target.closest?.('input,textarea,select,audio')) return;
   if (!$('photo').hidden) { if (e.key === 'Escape') hidePhoto(); else if (e.key === 'ArrowLeft') $('phPrev').hidden || $('phPrev').click(); else if (e.key === 'ArrowRight') $('phNext').hidden || $('phNext').click(); return; }
+  if (rite) { if (e.key === 'Escape') endRite(); return; }
   if (quiz) { if (e.key === 'Escape') endQuiz(); return; }
   if (e.key === 'Escape') { closePoint(); return; }
   if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); }
