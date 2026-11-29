@@ -41,6 +41,7 @@ const L = (o, k, l = lang) => (l === 'en' && (o[k + 'En'] || '').trim()) || o[k]
 // 음성·사진·아이콘: ENG 것이 따로 있으면(빈 값 = 없음) 그것을, 없으면 KOR 것을 쓴다
 const own = (o, k, l = lang) => l === 'en' && o[k + 'En'] !== undefined ? o[k + 'En'] : o[k];
 const audioOf = (p, l = lang) => own(p, 'audio', l) || '';
+const askOf = (q, l = lang) => own(q, 'askAudio', l) || '';     // 퀴즈 문제를 읽어 주는 음성
 const photosOf = (p, l = lang) => (p && own(p, 'photos', l) || []).filter(f => f.src);
 // 문제와 보기가 갖춰진 문항만 낸다
 const quizItems = () => ((T.quiz || {}).items || []).filter(q => (q.text || '').trim() && (q.choices || []).filter(c => (c.text || '').trim()).length > 1 && q.choices[q.answer] && q.choices[q.answer].text.trim());
@@ -282,26 +283,29 @@ $('pNext').onclick = $('phNext').onclick = () => showPhoto(photoIdx + 1);
 $('photo').onclick = e => { if (e.target === $('photo')) hidePhoto(); };
 
 // ── 퀴즈 ───────────────────────────────────────────────
+// snd: 지금 재생하는 음성. 답을 고르기 전에는 문제 음성(askAudio), 정답을 고른 뒤에는 해설 음성(audio)
 let quiz = null;     // {items, i, pick, score, snd, sndErr}  i === items.length 이면 결과
 function openQuiz() {
   const items = quizItems(); if (busy || !items.length) return;
   if (!riteDone) return openRite();   // 처음에는 제사상 차리기를 마쳐야 퀴즈가 열린다
   closePoint(); note(''); quiz = { items, i: 0, pick: -1, score: 0 };
   $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false);
-  if (V.session) { openXRPanel(); return; }
-  $('quiz').hidden = false; drawQuiz();
+  if (V.session) openXRPanel(); else $('quiz').hidden = false;
+  askQuiz();
 }
 function closeQuiz() { if (!quiz) return; stopQuizSound(); quiz = null; $('quiz').hidden = true; V.panel = null; }
+function quizSound(src) { stopQuizSound(); if (!src) return; quiz.snd = src; audio.src = src; duck(true); playQuizSound(); }
+function askQuiz() { const q = quiz.items[quiz.i]; quizSound(q ? askOf(q) : ''); showQuiz(); }   // 문제가 나오면 문제 음성
 function pickQuiz(n) { if (!quiz || quiz.pick >= 0) return; quiz.pick = n; const q = quiz.items[quiz.i], ok = n === q.answer; if (ok) quiz.score++;
-  if (ok && audioOf(q)) { quiz.snd = audioOf(q); audio.src = quiz.snd; duck(true); playQuizSound(); }   // 정답이면 해설 음성
+  quizSound(ok ? audioOf(q) : '');   // 문제 음성을 멈추고, 정답이면 해설 음성
   showQuiz();
 }
 function playQuizSound() { const z = quiz, i = quiz.i; audio.play().catch(e => { if (quiz === z && z.i === i && z.snd && e.name !== 'AbortError') failQuizSound(); }); }
 function failQuizSound() { if (!quiz || !quiz.snd || quiz.sndErr) return; quiz.sndErr = true; duck(false); showQuiz(); }
 function toggleQuizSound() { if (!quiz || !quiz.snd || quiz.sndErr) return; if (audio.paused) { if (audio.ended) audio.currentTime = 0; playQuizSound(); } else audio.pause(); }
 function stopQuizSound() { if (!quiz || !quiz.snd) return; quiz.snd = ''; quiz.sndErr = false; audio.pause(); audio.removeAttribute('src'); audio.load(); duck(false); }
-function nextQuiz() { if (!quiz || quiz.pick < 0) return; stopQuizSound(); quiz.i++; quiz.pick = -1; showQuiz(); }
-function againQuiz() { if (!quiz) return; stopQuizSound(); Object.assign(quiz, { i: 0, pick: -1, score: 0 }); showQuiz(); }
+function nextQuiz() { if (!quiz || quiz.pick < 0) return; quiz.i++; quiz.pick = -1; askQuiz(); }
+function againQuiz() { if (!quiz) return; Object.assign(quiz, { i: 0, pick: -1, score: 0 }); askQuiz(); }
 const showQuiz = () => V.session ? drawXR() : drawQuiz();
 const choicesOf = q => q.choices.map((c, n) => [n, L(c, 'text').trim()]).filter(x => x[1]);
 const scoreText = () => lang === 'en' ? `You got ${quiz.score} out of ${quiz.items.length} right.` : `${quiz.items.length}문제 중 ${quiz.score}문제를 맞혔습니다.`;
@@ -323,7 +327,12 @@ function drawQuiz() {
       else if (done && n === quiz.pick) { b.className = 'no'; b.append(E('b', '', tr('mine'))); }
       opts.append(b);
     }
-    body.replaceChildren(E('p', 'n', `${quiz.i + 1} / ${N}`), E('p', 'q', L(q, 'text')), opts);
+    body.replaceChildren(E('p', 'n', `${quiz.i + 1} / ${N}`), E('p', 'q', L(q, 'text')));
+    if (!done && quiz.snd) {      // 문제 음성
+      if (quiz.sndErr) body.append(E('p', 'n', `${tr('noAudio')}: ${quiz.snd}`));
+      else { const b = B(playLabel(), '', toggleQuizSound), row = E('div', 'act'); b.id = 'qPlay'; row.append(b); body.append(row); }
+    }
+    body.append(opts);
     if (done) {
       const why = E('div', 'why'), act = E('div', 'act'), next = B(tr(quiz.i + 1 < N ? 'quizNext' : 'quizEnd'), 'primary', nextQuiz);
       why.setAttribute('role', 'status'); why.append(E('b', '', tr(quiz.pick === q.answer ? 'right' : 'wrong')));
@@ -354,6 +363,7 @@ function drawQuizXR() {
   if (end) { lines(`${quiz.score} / ${N}`, 84, true, GOLD, 10); lines(scoreText(), 42, false, PAPER, 24); box(tr('quizAgain'), '#2f7767', againQuiz, 340); }
   else {
     lines(`${quiz.i + 1} / ${N}`, 30, false, PAPER, 6); lines(L(q, 'text'), 44, true, PAPER, 20);
+    if (!done && quiz.snd) { if (quiz.sndErr) lines(tr('noAudio'), 32, false, '#f0a88a', 16); else box(playLabel(), '#2a231c', toggleQuizSound, 340); }   // 문제 음성
     for (const [n, text] of choicesOf(q)) {
       const ok = done && n === q.answer, no = done && n === quiz.pick && !ok;
       box(ok ? `${text} (${tr('ok')})` : no ? `${text} (${tr('mine')})` : text, ok ? '#2f7767' : no ? '#8f2f24' : '#2a231c', done ? null : () => pickQuiz(n));

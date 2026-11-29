@@ -349,10 +349,11 @@ function textBox(p) {
   const tip = h('p', { className: 'sub' }, E('음성, 사진, 설명문이 모두 있으면 설명문은 두 줄만 보이고 "더보기"로 펼쳐집니다.', 'When audio, photos and a description are all present, only two lines of the description show, and "Read more" expands it.'));
   return h('div', { className: 'f' }, textField('', p, 'text', { rows: ws === 'en' ? 9 : 6, after: () => syncType(), aria: E('설명문', 'Description') }), tip);
 }
-// textKey: 글로 음성을 만들 때 읽을 글 (해설 지점은 설명문, 퀴즈는 해설). textName: [한국어, 영어] 이름
-function audioBox(p, textKey = 'text', textName = ['설명문', 'description']) {
+// textKey: 글로 음성을 만들 때 읽을 글 (해설 지점은 설명문, 퀴즈는 문제·해설). textName: [한국어, 영어] 이름
+// aKey: 음성을 넣을 칸(audio, 퀴즈 문제는 askAudio). tag: 만들거나 녹음한 파일 이름에 붙일 말
+function audioBox(p, textKey = 'text', textName = ['설명문', 'description'], aKey = 'audio', tag = '') {
   const box = h('div', { className: 'box' });
-  const key = K('audio'), w = ws, cur = A.audioOf(p, ws);      // 시작한 작업 공간에 넣는다
+  const key = K(aKey), w = ws, cur = A.own(p, aKey, ws) || '';      // 시작한 작업 공간에 넣는다
   const set = path => apply(p, o => { o[key] = path; });
   const ttsLabel = E('글로 음성 만들기', 'Text to speech');
   if (cur) {
@@ -360,17 +361,17 @@ function audioBox(p, textKey = 'text', textName = ['설명문', 'description']) 
     a.onerror = () => { name.textContent = E(`재생할 수 없는 파일입니다: ${cur}`, `This file cannot be played: ${cur}`); name.classList.add('err'); };
     box.append(a, name);
   } else box.append(h('p', { className: 'sub' }, E('아직 음성이 없습니다.', 'No audio yet.')));
-  const fol = follow(p, 'audio', 'audio'); if (fol) box.append(fol);
+  const fol = follow(p, aKey, 'audio'); if (fol) box.append(fol);
   const status = h('p', { className: 'sub', hidden: true });
   const tts = btn(ttsLabel, guard(async () => {
     const text = (w === 'en' ? p[textKey + 'En'] : p[textKey]) || '';
     if (!text.trim()) throw new Error(w === 'en' ? `Write the English ${textName[1]} first.` : `${textName[0]}을 먼저 써 주세요.`);
     if (w === 'en' && !(await api('/api/state')).tts) throw new Error('To generate English speech, close the edit.bat window and open it again.');
     tts.disabled = true; tts.textContent = E('만드는 중', 'Generating');
-    try { const r = await api('/api/tts', { text, lang: w, name: w === 'en' ? `${p.id}-en` : p.id }); set(r.path); toast(E('글로 음성을 만들었습니다', 'Speech generated from the text')); }
+    try { const r = await api('/api/tts', { text, lang: w, name: `${p.id}${tag}${w === 'en' ? '-en' : ''}` }); set(r.path); toast(E('글로 음성을 만들었습니다', 'Speech generated from the text')); }
     finally { tts.disabled = false; tts.textContent = ttsLabel; }
   }));
-  const recBtn = btn(E('녹음하기', 'Record'), guard(() => rec ? stopRec() : startRec(`${p.id || 'voice'}${w === 'en' ? '-en' : ''}`, recBtn, status, set)));
+  const recBtn = btn(E('녹음하기', 'Record'), guard(() => rec ? stopRec() : startRec(`${p.id || 'voice'}${tag}${w === 'en' ? '-en' : ''}`, recBtn, status, set)));
   box.append(status, h('div', { className: 'row' },
     btn(E('파일 고르기', 'Choose file'), guard(async () => { const [f] = await pickFiles(AUDIO_EXT); if (f) { set(await send('audio', f)); toast(E('음성을 바꿨습니다', 'Audio replaced')); } })),
     navigator.mediaDevices && window.MediaRecorder ? recBtn : null, tts,
@@ -487,7 +488,7 @@ function renderQuiz() {
   if (qi !== null && !items[qi]) qi = null;
   if (qi !== null) return renderQuestion(items[qi], items);
   const ready = new Set(A.quizItems());
-  const add = () => { let n = items.length + 1; while (items.some(q => q.id === `quiz-${n}`)) n++; items.push({ id: `quiz-${n}`, text: '', choices: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer: 0, why: '', audio: '' }); qi = items.length - 1; changed(true); render(); body.scrollTop = 0; };
+  const add = () => { let n = items.length + 1; while (items.some(q => q.id === `quiz-${n}`)) n++; items.push({ id: `quiz-${n}`, text: '', choices: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer: 0, why: '', audio: '', askAudio: '' }); qi = items.length - 1; changed(true); render(); body.scrollTop = 0; };
   const s = h('select', {}, Object.entries(T.spots).map(([k, v]) => h('option', { value: k }, N(v, 'name')))); s.value = z.spot;
   s.onchange = () => { z.spot = s.value; changed(true); };
   body.append(
@@ -518,7 +519,9 @@ function renderQuestion(q, items) {
   });
   if (q.choices.length < 6) list.append(btn(E('보기 추가', 'Add choice'), () => { q.choices.push({ text: '' }); changed(true); render(); }));
   body.append(btn(E('‹ 목록으로', '‹ Back to list'), () => { qi = null; render(); }, 'link'), h('h3', {}, E(`문항 ${i + 1}`, `Question ${i + 1}`)),
-    textField(E('문제', 'Question'), q, 'text', { rows: 3 }), h('h3', {}, E('보기', 'Choices')), list,
+    textField(E('문제', 'Question'), q, 'text', { rows: 3 }),
+    h('h3', {}, E('문제 음성', 'Question audio')), h('p', { className: 'sub' }, E('문항이 나오면 재생됩니다. 답을 고르면 멈춥니다.', 'Plays when the question appears and stops once an answer is chosen.')), audioBox(q, 'text', ['문제', 'question'], 'askAudio', '-ask'),
+    h('h3', {}, E('보기', 'Choices')), list,
     textField(E('해설 (답을 고른 뒤에 나옵니다)', 'Explanation (shown after answering)'), q, 'why', { rows: 3 }),
     h('h3', {}, E('해설 음성', 'Explanation audio')), h('p', { className: 'sub' }, E('정답을 고르면 재생됩니다. 틀리면 재생되지 않습니다.', 'Plays when the correct answer is chosen. It does not play after a wrong answer.')), audioBox(q, 'why', ['해설', 'explanation']),
     h('div', { className: 'row' }, btn(E('↑ 앞으로', '↑ Move up'), () => move(-1), 'sm', { disabled: i === 0 }), btn(E('↓ 뒤로', '↓ Move down'), () => move(1), 'sm', { disabled: i === items.length - 1 })),

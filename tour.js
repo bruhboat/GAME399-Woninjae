@@ -342,8 +342,10 @@ window.TOUR = {
         "answer": 1,
         "why": "유교 예법에서 '첨소'는 성묘하고 잡초를 베며 주변을 정갈하게 하는 일을 뜻합니다.",
         "whyEn": "In Confucian etiquette, 'cheomso' means paying respects at the graves, cutting the weeds, and keeping the surroundings neat.",
-        "audio": "media/audio/quiz-1-tts.wav",
-        "audioEn": "media/audio/quiz-1-en-tts.wav"
+        "audio": "media/audio/A1_KOR.wav",
+        "audioEn": "media/audio/A1_ENG.wav",
+        "askAudio": "media/audio/Q1_KOR.wav",
+        "askAudioEn": "media/audio/Q1_ENG.wav"
       },
       {
         "id": "quiz-2",
@@ -370,8 +372,10 @@ window.TOUR = {
         "answer": 2,
         "why": "동양의 전통 우주관을 반영한 모양으로, 화재를 막고 기운을 다스린다는 의미도 담고 있습니다.",
         "whyEn": "Its shape reflects the traditional East Asian view of the universe. It is also meant to ward off fire and keep the energy of the site in balance.",
-        "audio": "media/audio/quiz-2-tts.wav",
-        "audioEn": "media/audio/quiz-2-en-tts.wav"
+        "audio": "media/audio/A2_KOR.wav",
+        "audioEn": "media/audio/A2_ENG.wav",
+        "askAudio": "media/audio/Q2_KOR.wav",
+        "askAudioEn": "media/audio/Q2_ENG.wav"
       },
       {
         "id": "quiz-3",
@@ -398,8 +402,10 @@ window.TOUR = {
         "answer": 0,
         "why": "세 건물에 모두 동기와를 얹어 통일감을 줍니다.",
         "whyEn": "All three buildings are roofed with copper tiles, giving them a unified look.",
-        "audio": "media/audio/quiz-3-tts.wav",
-        "audioEn": "media/audio/quiz-3-en-tts.wav"
+        "audio": "media/audio/A3_KOR.wav",
+        "audioEn": "media/audio/A3_ENG.wav",
+        "askAudio": "media/audio/Q3_KOR.wav",
+        "askAudioEn": "media/audio/Q3_ENG.wav"
       },
       {
         "id": "quiz-4",
@@ -426,8 +432,10 @@ window.TOUR = {
         "answer": 3,
         "why": "제례에 참여하는 제관들이 머물거나, 후손들이 학문을 닦고 휴식하던 공간입니다.",
         "whyEn": "Officiants taking part in ancestral rites stayed there, and descendants used it to study and rest.",
-        "audio": "media/audio/quiz-4-tts.wav",
-        "audioEn": "media/audio/quiz-4-en-tts.wav"
+        "audio": "media/audio/A4_KOR.wav",
+        "audioEn": "media/audio/A4_ENG.wav",
+        "askAudio": "media/audio/Q4_KOR.wav",
+        "askAudioEn": "media/audio/Q4_ENG.wav"
       },
       {
         "id": "quiz-5",
@@ -454,8 +462,10 @@ window.TOUR = {
         "answer": 1,
         "why": "\"높직한 저 원인재, 꿩이 날고 새가 나는 듯하다네\"라는 뜻입니다.",
         "whyEn": "The line means \"Woninjae stands tall, like a pheasant in flight, like a bird on the wing.\"",
-        "audio": "media/audio/quiz-5-tts.wav",
-        "audioEn": "media/audio/quiz-5-en-tts.wav"
+        "audio": "media/audio/A5_KOR.wav",
+        "audioEn": "media/audio/A5_ENG.wav",
+        "askAudio": "media/audio/Q5_KOR.wav",
+        "askAudioEn": "media/audio/Q5_ENG.wav"
       }
     ]
   }
