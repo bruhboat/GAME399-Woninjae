@@ -14,7 +14,7 @@ const UI = {
   hint: ['드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동', 'Drag to look around · Scroll to zoom · Follow the floor arrows to move'],
   view: ['360도 화면. 드래그하거나 방향키로 둘러볼 수 있습니다.', '360-degree view. Drag or use the arrow keys to look around.'],
   nav: ['장소와 해설', 'Places and commentary'],
-  list: ['해설 목록', 'Points of interest'], ambient: ['현장음', 'Ambient sound'], full: ['전체 화면', 'Full screen'], vr: ['VR로 보기', 'View in VR'],
+  list: ['해설 목록', 'Points of interest'], music: ['배경 음악', 'Background music'], ambient: ['현장음', 'Ambient sound'], full: ['전체 화면', 'Full screen'], vr: ['VR로 보기', 'View in VR'],
   loading: ['불러오는 중', 'Loading'], close: ['닫기', 'Close'], play: ['재생', 'Play'], pause: ['일시정지', 'Pause'], replay: ['다시 듣기', 'Replay'],
   more: ['더보기', 'Read more'], less: ['접기', 'Show less'],
   photo: ['사진', 'Photo'], zoom: ['사진 크게 보기', 'Enlarge photo'], prevPhoto: ['이전 사진', 'Previous photo'], nextPhoto: ['다음 사진', 'Next photo'], closePhoto: ['사진 닫기', 'Close photo'],
@@ -33,7 +33,7 @@ const UI = {
   riteFoods: ['음식 상자', 'Food inventory'], riteFront: ['앞 · 절하는 쪽', 'Front · offering side'],
   riteSpot: ['놓을 자리', 'Empty spot'], ritePlace: ['여기에 놓기', 'Place here'],
   riteNote: ['일반적인 전통 상차림입니다. 집안과 지역에 따라 다르며, 원인재의 실제 진설과 다를 수 있습니다.', 'General traditional arrangement. It varies by family and region and may differ from the actual arrangement at Woninjae.'],
-  noVideo: ['영상을 열 수 없습니다', 'Cannot open the video'], noAudio: ['음성 파일을 재생할 수 없습니다', 'Cannot play the audio file'], noPhoto: ['사진을 찾을 수 없습니다', 'Photo not found'], noVR: ['VR을 시작할 수 없습니다', 'Cannot start VR']
+  noVideo: ['영상을 열 수 없습니다', 'Cannot open the video'], noAudio: ['음성 파일을 재생할 수 없습니다', 'Cannot play the audio file'], noMusic: ['배경 음악을 재생할 수 없습니다', 'Cannot play the background music'], noPhoto: ['사진을 찾을 수 없습니다', 'Photo not found'], noVR: ['VR을 시작할 수 없습니다', 'Cannot start VR']
 };
 let lang = 'ko';
 const tr = k => UI[k][lang === 'en' ? 1 : 0];
@@ -49,7 +49,7 @@ const quizAt = id => !!T.quiz && T.quiz.spot === id && (EDIT ? quizItems().lengt
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = $('iTitle').textContent = L(T, 'title'); $('iSub').textContent = L(T, 'subtitle');
-  for (const [id, k] of [['iStart', 'start'], ['iHint', 'hint'], ['btnList', 'list'], ['btnAmbient', 'ambient'], ['btnFull', 'full'], ['btnVR', 'vr'], ['pMore', 'more']]) $(id).textContent = tr(k);
+  for (const [id, k] of [['iStart', 'start'], ['iHint', 'hint'], ['btnList', 'list'], ['btnMusic', 'music'], ['btnAmbient', 'ambient'], ['btnFull', 'full'], ['btnVR', 'vr'], ['pMore', 'more']]) $(id).textContent = tr(k);
   for (const [id, k] of [['view', 'view'], ['bar', 'nav'], ['pClose', 'close'], ['pZoom', 'zoom'], ['pPrev', 'prevPhoto'], ['pNext', 'nextPhoto'], ['photo', 'photo'], ['phPrev', 'prevPhoto'], ['phNext', 'nextPhoto'], ['phClose', 'closePhoto']]) $(id).setAttribute('aria-label', tr(k));
   $('qClose').setAttribute('aria-label', tr('close'));
   for (const b of $('iLang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
@@ -196,6 +196,10 @@ async function go(id, link) {
 
 // ── 해설 + 음성 ────────────────────────────────────────
 const audio = new Audio(); audio.preload = 'auto';
+// 배경 음악: 하단 메뉴에서 켜고 끈다. 해설·퀴즈 음성이 나오는 동안은 작게 깐다
+const MUSIC = 'Assets/Audio/Music/' + encodeURIComponent('Hanok Tranquility (1).mp3'), MUSIC_VOL = .3, MUSIC_LOW = .08;
+const music = new Audio(); music.loop = true; music.preload = 'none'; music.volume = MUSIC_VOL;
+let musicOn = false;
 let point = null, photoIdx = 0, audioErr = false, expanded = false;
 // 음성·사진·설명문이 모두 있을 때만 설명문을 접어 둔다
 const folds = p => !!(audioOf(p) && photosOf(p).length && L(p, 'text').trim());
@@ -236,7 +240,7 @@ function closePoint() {
   $('panel').hidden = true; $('photo').hidden = true; V.panel = null; duck(false);
 }
 function toggleAudio() { if (!point || audioErr) return; if (audio.paused) { if (audio.ended) audio.currentTime = 0; startAudio(); } else audio.pause(); }
-function duck(on) { const s = src[spotId]; if (s) s.video.volume = on ? .15 : .6; }
+function duck(on) { const s = src[spotId]; if (s) s.video.volume = on ? .15 : .6; music.volume = on ? MUSIC_LOW : MUSIC_VOL; }
 const mmss = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 const playLabel = () => tr(!audio.paused ? 'pause' : audio.ended ? 'replay' : 'play');
 function sync() {
@@ -769,6 +773,16 @@ function renderNav() {
   if (quizAt(spotId)) { const b = document.createElement('button'); b.textContent = L(T.quiz, 'label') || tr('quiz'); b.onclick = openQuiz; $('list').append(b); }
 }
 $('btnList').onclick = () => { const h = $('list').hidden = !$('list').hidden; $('btnList').setAttribute('aria-expanded', !h); };
+function setMusic(on) {
+  musicOn = on; $('btnMusic').setAttribute('aria-pressed', on);
+  if (!on) { music.pause(); return; }
+  if (!music.getAttribute('src')) music.src = MUSIC;
+  music.play().catch(e => { if (musicOn && e.name !== 'AbortError') failMusic(); });
+}
+function failMusic() { if (!musicOn) return; setMusic(false); note(tr('noMusic')); setTimeout(() => note(''), 4000); }
+music.addEventListener('error', failMusic);
+$('btnMusic').onclick = () => setMusic(!musicOn);
+document.addEventListener('visibilitychange', () => { if (V.session) return; if (document.hidden) music.pause(); else if (musicOn) music.play().catch(() => {}); });
 $('btnAmbient').onclick = () => { ambient = !ambient; $('btnAmbient').setAttribute('aria-pressed', ambient); const s = src[spotId]; if (s) s.video.muted = !ambient; };
 $('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 if (!document.fullscreenEnabled) $('btnFull').hidden = true;
