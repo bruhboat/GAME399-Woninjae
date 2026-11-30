@@ -23,13 +23,13 @@ const UI = {
   right: ['정답입니다', 'Correct'], wrong: ['아쉽지만 틀렸습니다', 'Not quite'], ok: ['정답', 'Answer'], mine: ['내가 고른 답', 'Your choice'],
   quizHere: ['모든 장소를 둘러보셨습니다. 노란 퀴즈 버튼을 눌러 보세요.', 'You have visited every place. Press the yellow quiz button.'],
   quizThere: ['모든 장소를 둘러보셨습니다. 퀴즈가 열린 곳', 'You have visited every place. The quiz is open at'],
-  rite: ['제사상 차리기', 'Set the Ritual Table'], riteNpc: ['원인재의 혼령', 'The spirit of Woninjae'],
-  riteIntro: ['잠깐만요! 저는 원인재를 떠나지 못한 혼령이에요. 오랫동안 아무도 제사상을 차려 주지 않아서 편히 쉴 수가 없어요. 퀴즈를 풀기 전에 저를 위해 상을 차려 주시겠어요?', "Wait! I'm a spirit who has never been able to leave Woninjae. No one has set out an offering table for me in a long time, so I cannot rest. Before the quiz, would you set the table for me?"],
+  rite: ['제사상 차리기', 'Set the Ritual Table'], riteNpc: ['원인재를 찾은 후손', 'A descendant visiting Woninjae'],
+  riteIntro: ['잠깐만요! 저는 이곳에 모신 집안의 후손이에요. 저희 조상님 한 분이 제대로 모셔지지 못해서 아직 편히 잠들지 못하고 계세요. 퀴즈를 풀기 전에 조상님께 올릴 제사상을 함께 차려 주시겠어요?', "Wait! I'm a descendant of the family honored here. One of my ancestors was never properly laid to rest and still cannot find peace. Before the quiz, would you help me set the ritual table for them?"],
   riteStart: ['상 차리기', 'Set the table'], riteToQuiz: ['퀴즈 풀기', 'Start the quiz'],
   riteAlmost: ['음식은 맞아요! 빛나는 자리에 놓아 주세요.', 'Right food! Now place it on the glowing spot.'],
   ritePickFirst: ['아래 음식 상자에서 놓을 음식을 먼저 골라 주세요.', 'First choose a food from the inventory below.'],
-  riteDone: ['상이 모두 차려졌어요. 정성껏 차려 주신 덕분에 이제 편히 쉴 수 있겠어요. 고맙습니다…', 'The table is complete. Thanks to your care, I can finally rest in peace. Thank you…'],
-  riteRest: ['혼령이 편히 잠들었습니다. 이제 퀴즈를 풀어 볼까요?', 'The spirit is now at rest. Ready for the quiz?'],
+  riteDone: ['상이 모두 차려졌어요. 정성껏 도와주신 덕분에 이제 조상님께서 편히 잠드실 수 있겠어요. 정말 고맙습니다!', 'The table is complete. Thanks to your help, my ancestor can finally rest in peace. Thank you so much!'],
+  riteRest: ['조상님을 함께 모셔 주셔서 고마워요. 이제 퀴즈를 풀어 볼까요?', 'Thank you for helping me honor my ancestor. Ready for the quiz?'],
   riteFoods: ['음식 상자', 'Food inventory'], riteFront: ['앞 · 절하는 쪽', 'Front · offering side'],
   riteSpot: ['놓을 자리', 'Empty spot'], ritePlace: ['여기에 놓기', 'Place here'],
   riteNote: ['일반적인 전통 상차림입니다. 집안과 지역에 따라 다르며, 원인재의 실제 진설과 다를 수 있습니다.', 'General traditional arrangement. It varies by family and region and may differ from the actual arrangement at Woninjae.'],
@@ -129,6 +129,7 @@ function labelItem(l, arrow) {
 
 // ── 장소 ───────────────────────────────────────────────
 let spotId = null, busy = false, ambient = false, started = false;
+const AMB_VOL = .35, AMB_LOW = .08;   // 현장음 크기 (해설·퀴즈 음성 중에는 AMB_LOW)
 const visited = new Set(); let offered = false;
 const src = {};   // id -> {video, image}
 function source(id) {
@@ -143,7 +144,7 @@ function source(id) {
 function note(t) { $('loading').textContent = t; $('loading').hidden = !t; }
 async function play(id) {
   const v = source(id).video;
-  v.preload = 'auto'; v.muted = !ambient; v.volume = .6;
+  v.preload = 'auto'; v.muted = !ambient; v.volume = AMB_VOL;
   try { await v.play(); } catch (e) { if (e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } }
 }
 function setItems(id) {
@@ -241,7 +242,7 @@ function closePoint() {
   $('panel').hidden = true; $('photo').hidden = true; V.panel = null; duck(false);
 }
 function toggleAudio() { if (!point || audioErr) return; if (audio.paused) { if (audio.ended) audio.currentTime = 0; startAudio(); } else audio.pause(); }
-function duck(on) { const s = src[spotId]; if (s) s.video.volume = on ? .15 : .6; music.volume = on ? MUSIC_LOW : MUSIC_VOL; }
+function duck(on) { const s = src[spotId]; if (s) s.video.volume = on ? AMB_LOW : AMB_VOL; music.volume = on ? MUSIC_LOW : MUSIC_VOL; }
 const mmss = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 const playLabel = () => tr(!audio.paused ? 'pause' : audio.ended ? 'replay' : 'play');
 function sync() {
@@ -383,7 +384,7 @@ function drawQuizXR() {
 }
 
 // ── 제사상 차리기 (퀴즈 앞의 미니게임) ─────────────────
-// 혼령이 편히 쉬도록 음식을 상에 올린다. 한 번 마치면 그 방문 동안은 퀴즈가 바로 열린다.
+// 후손을 도와, 제대로 모셔지지 못한 조상님이 편히 잠드시도록 음식을 상에 올린다. 한 번 마치면 그 방문 동안은 퀴즈가 바로 열린다.
 // 자리는 안내서(ancestral_rite_food_table_guide.pdf)의 일반적인 전통 상차림. 원인재의 진설도가 생기면 u, v를 고친다.
 // 순서는 안내서의 튜토리얼 순서. u: 상 왼쪽(0)~오른쪽(1), v: 상 뒤(0)~앞(1), w: 그릇 크기(원본 그림 기준)
 const RITE = [
@@ -491,7 +492,7 @@ function drawRite(first) {
   const pct = (e, f, w) => { const [x, y] = spotXY(f); e.style.left = x / TW * 100 + '%'; e.style.top = y / TH * 100 + '%'; e.style.width = w / TW * 100 + '%'; };
   const fk = $('rite').contains(document.activeElement) && document.activeElement.dataset.k;
   $('rTitle').textContent = tr('rite'); $('rClose').setAttribute('aria-label', tr('close'));
-  $('rNpcImg').src = npcSrc(r.mood); $('rNpcImg').alt = tr('riteNpc'); $('rNpc').classList.toggle('gone', r.phase === 'rest');
+  $('rNpcImg').src = npcSrc(r.mood); $('rNpcImg').alt = tr('riteNpc');
   $('rText').textContent = two(r.say);
   const act = r.phase === 'intro' ? [tr('riteStart'), riteStart] : r.phase === 'rest' ? [tr('riteToQuiz'), riteQuiz] : null;
   if (act) { const b = E('button', 'primary', act[0]); b.onclick = act[1]; b.dataset.k = 'act'; $('rAct').replaceChildren(b); } else $('rAct').replaceChildren();
@@ -579,10 +580,10 @@ function drawRiteXR() {
     g.fillStyle = '#fff'; g.font = font(36, true); g.textAlign = 'center'; g.fillText(label, x + w / 2, y + h / 2 + 13); g.textAlign = 'left';
   };
   button(tr('close'), XW - M - 170, 40, 170, 84, '#2a231c', closeRite);
-  // 혼령과 말풍선
+  // 후손과 말풍선
   rr(g, M, 150, NW, NH, 14); g.fillStyle = '#e8dcc6'; g.fill();
   const ni = riteImage(npcSrc(r.mood));
-  if (ni.naturalWidth) { const s = Math.min((NW - 10) / ni.naturalWidth, (NH - 10) / ni.naturalHeight); g.globalAlpha = r.phase === 'rest' ? .2 : 1; g.drawImage(ni, M + (NW - ni.naturalWidth * s) / 2, 150 + NH - ni.naturalHeight * s - 5, ni.naturalWidth * s, ni.naturalHeight * s); g.globalAlpha = 1; }
+  if (ni.naturalWidth) { const s = Math.min((NW - 10) / ni.naturalWidth, (NH - 10) / ni.naturalHeight); g.drawImage(ni, M + (NW - ni.naturalWidth * s) / 2, 150 + NH - ni.naturalHeight * s - 5, ni.naturalWidth * s, ni.naturalHeight * s); }
   rr(g, BX, 150, BW, bubH, 16); g.fillStyle = '#efe6d3'; g.fill();
   g.beginPath(); g.moveTo(BX, 150 + 60); g.lineTo(BX - 18, 150 + 76); g.lineTo(BX, 150 + 92); g.fill();
   g.fillStyle = '#2a1f14'; g.font = font(34); said.forEach((l, i) => g.fillText(l, BX + 24, 150 + 54 + i * 50));
@@ -817,6 +818,8 @@ $('btnVR').onclick = async () => {
 // ── 시작 ───────────────────────────────────────────────
 function begin() {
   started = true; $('intro').hidden = true; document.body.classList.remove('intro'); $('bar').hidden = false;
+  // 둘러보기 시작을 누르면 배경 음악과 현장음을 켠다(버튼으로 끌 수 있다). 에디터는 조용히 연다
+  if (!EDIT) { ambient = true; $('btnAmbient').setAttribute('aria-pressed', true); setMusic(true); }
   play(spotId || T.start); view.focus({ preventScroll: true }); tween(400, k => { V.itemAlpha = k; });
 }
 $('iStart').onclick = begin;
