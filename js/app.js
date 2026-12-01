@@ -390,22 +390,23 @@ function drawQuizXR() {
 // ── 제사상 차리기 (퀴즈 앞의 미니게임) ─────────────────
 // 후손을 도와, 제대로 모셔지지 못한 조상님이 편히 잠드시도록 음식을 상에 올린다. 한 번 마치면 그 방문 동안은 퀴즈가 바로 열린다.
 // 자리는 안내서(ancestral_rite_food_table_guide.pdf)의 일반적인 전통 상차림. 원인재의 진설도가 생기면 u, v를 고친다.
-// 순서는 안내서의 튜토리얼 순서. u: 상 왼쪽(0)~오른쪽(1), v: 상 뒤(0)~앞(1), w: 그릇 크기(원본 그림 기준)
+// 순서는 안내서의 튜토리얼 순서. u: 화면 왼쪽(0)~오른쪽(1), v: 화면 위(0)~아래(1), w: 그릇 크기(원본 그림 기준)
+// 절하는 쪽은 화면 위(상 위의 "절하는 쪽" 글). 메·국은 절하는 쪽에서 먼 아래, 과일·편은 절하는 쪽에 가까운 위
 const RITE = [
   { id: 'me', img: 'steamed_rice', ko: '메', en: 'Me', koDesc: '흰쌀밥', enDesc: 'steamed rice', u: .5, v: .9, w: .71,
-    say: ['먼저 메예요. 흰쌀밥을 담은 그릇이에요. 절하는 사람과 가장 가까운 상 앞쪽 가운데, 빛나는 자리에 놓아 주세요. 아래 음식 상자에서 끌어다 놓으면 돼요.', 'First, Me: a bowl of steamed white rice. It goes in the glowing spot at the front center, closest to where people bow. Drag it up from the food inventory below.'] },
+    say: ['먼저 메예요. 흰쌀밥을 담은 그릇이에요. 절하는 쪽에서 가장 먼 줄 가운데, 조상님과 가장 가까운 자리에 놓아요. 아래 음식 상자에서 빛나는 자리로 끌어다 놓아 주세요.', 'First, Me: a bowl of steamed white rice. It goes in the middle of the row farthest from where people bow, closest to the ancestor. Drag it from the food inventory below to the glowing spot.'] },
   { id: 'guk', img: 'soup', ko: '국', en: 'Guk', koDesc: '맑은 국', enDesc: 'soup', u: .34, v: .68, w: .8,
-    say: ['다음은 국이에요. 메 바로 뒤에 놓아요.', 'Next, Guk: a bowl of soup. It goes just behind the rice.'] },
+    say: ['다음은 국이에요. 메보다 한 줄 절하는 쪽에 놓아요.', 'Next, Guk: a bowl of soup. It goes one row closer to the bowing side than the rice.'] },
   { id: 'jeok', img: 'grilled_offering', ko: '적', en: 'Jeok', koDesc: '구운 고기', enDesc: 'grilled offering', u: .43, v: .42, w: 1,
     say: ['이제 적이에요. 고기 등을 구워 올리는 음식이에요. 가운데 줄에 놓아 주세요.', 'Now Jeok: a grilled offering, usually meat. It goes in the middle row.'] },
   { id: 'po', img: 'dried_fish', ko: '포', en: 'Po', koDesc: '말린 생선', enDesc: 'dried fish', u: .2, v: .42, w: 1,
-    say: ['포는 북어 같은 말린 생선이에요. 가운데 줄 왼쪽 끝에 놓아 주세요.', 'Po is dried fish, such as dried pollock. It goes at the left end of the middle row.'] },
+    say: ['포는 북어 같은 말린 생선이에요. 가운데 줄 한쪽 끝에 놓아 주세요.', 'Po is dried fish, such as dried pollock. It goes at one end of the middle row.'] },
   { id: 'ganjang', img: 'soy_sauce', ko: '간장', en: 'Ganjang', koDesc: '간장 종지', enDesc: 'soy sauce', u: .89, v: .42, w: .68,
-    say: ['간장은 작은 종지에 담아요. 가운데 줄 오른쪽 끝이에요.', 'Ganjang is soy sauce in a small dish. It goes at the right end of the middle row.'] },
+    say: ['간장은 작은 종지에 담아요. 가운데 줄 반대쪽 끝이에요.', 'Ganjang is soy sauce in a small dish. It goes at the other end of the middle row.'] },
   { id: 'pyeon', img: 'rice_cake', ko: '편', en: 'Pyeon', koDesc: '떡', enDesc: 'rice cake', u: .66, v: .14, w: 1,
-    say: ['편은 떡이에요. 상 뒤쪽 줄 오른쪽에 놓아 주세요.', 'Pyeon is Korean rice cake. It goes on the right side of the back row.'] },
+    say: ['편은 떡이에요. 절하는 쪽과 가장 가까운 줄에 놓아 주세요.', 'Pyeon is Korean rice cake. It goes in the row closest to where people bow.'] },
   { id: 'gwail', img: 'fruit', ko: '과일', en: 'Gwail', koDesc: '제철 과일', enDesc: 'fruit', u: .33, v: .14, w: 1,
-    say: ['마지막으로 과일이에요. 제철 과일을 뒤쪽 줄 왼쪽에 놓아 주세요.', 'Finally, Gwail: seasonal fruit. It goes on the left side of the back row.'] }
+    say: ['마지막으로 과일이에요. 제철 과일도 절하는 쪽과 가장 가까운 줄에 놓아요.', 'Finally, Gwail: seasonal fruit. It also goes in the row closest to where people bow.'] }
 ];
 const RITE_INV = ['me', 'guk', 'pyeon', 'jeok', 'po', 'gwail', 'ganjang'];   // 음식 상자에 놓인 순서
 const RITE_PRAISE = [['좋아요', '맞아요', '잘했어요'], ['Well done', "That's right", 'Perfect']];
@@ -582,7 +583,7 @@ function drawRiteXR() {
   const NW = 150, NH = 300, BX = M + NW + 30, BW = XW - BX - M;
   g0.font = font(34); const said = wrapText(g0, two(r.say), BW - 48), act = r.phase === 'intro' ? [tr('riteStart'), riteStart] : r.phase === 'rest' ? [tr('riteToQuiz'), riteQuiz] : null;
   const bubH = said.length * 50 + 40 + (act ? 104 : 0), topH = Math.max(NH, bubH);
-  const ty = 150 + topH + 20, CW = (XW - M * 2 - 6 * 12) / 7, CH = 190, iy = ty + TH + 56;
+  const ty = 150 + topH + 64, CW = (XW - M * 2 - 6 * 12) / 7, CH = 190, iy = ty + TH + 16;
   const H = Math.round(iy + CH + 100);
   if (xc.height !== H) { xc.height = H; if (xtex) { V.gl.deleteTexture(xtex); xtex = null; } }
   xh = H; V.panel.h = V.panel.w * H / XW;
@@ -615,7 +616,7 @@ function drawRiteXR() {
     const im = riteImage(foodSrc(f)); if (!im.naturalWidth) continue;
     const [x, y] = spotXY(f), w = foodW(f), h = w * im.naturalHeight / im.naturalWidth; g.drawImage(im, M + x - w / 2, ty + y - h * .78, w, h);
   }
-  g.fillStyle = PAPER; g.font = font(28); g.textAlign = 'center'; g.fillText(tr('riteFront'), XW / 2, ty + TH + 36); g.textAlign = 'left';
+  g.fillStyle = PAPER; g.font = font(28); g.textAlign = 'center'; g.fillText(tr('riteFront'), XW / 2, ty - 8); g.textAlign = 'left';
   // 음식 상자
   RITE_INV.forEach((id, k) => {
     const f = riteFood(id), done = r.placed.has(id), x = M + k * (CW + 12), on = r.pick === id;

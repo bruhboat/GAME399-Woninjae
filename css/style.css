@@ -88,7 +88,7 @@ button.primary:hover{background:#3a8b79}
 #rLayer .food.new{animation:rSet .35s ease-out}
 #rLayer .ghost{position:absolute;aspect-ratio:2.4;min-height:0;padding:0;transform:translate(-50%,-50%);border:3px dashed var(--gold);border-radius:50%;background:rgba(232,199,102,.16);cursor:pointer;animation:rGlow 1.3s ease-in-out infinite alternate}
 #rLayer .ghost.hot,#rLayer .ghost:hover{background:rgba(232,199,102,.42);border-style:solid}
-#rFront{margin:-4px 0 0;text-align:center;font-size:13px;letter-spacing:.04em;opacity:.8}
+#rFront{margin:0 0 -10px;text-align:center;font-size:13px;letter-spacing:.04em;opacity:.8}
 #rInv{padding:10px 12px 12px;background:#f6f0e4;border-radius:10px;color:#2a1f14}
 #rInvTitle{margin:0 0 8px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#5b4a36}
 #rFoods{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
