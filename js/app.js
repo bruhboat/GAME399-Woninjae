@@ -13,7 +13,7 @@ const UI = {
   start: ['둘러보기 시작', 'Start the tour'],
   hint: ['드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동 · Esc로 일시정지', 'Drag to look around · Scroll to zoom · Follow the floor arrows to move · Esc to pause'],
   pause: ['일시정지', 'Paused'], pauseBtn: ['일시정지', 'Pause'], pauseHint: ['Esc를 누르면 계속합니다.', 'Press Esc to resume.'],
-  resume: ['계속하기', 'Resume'], restart: ['처음부터 다시', 'Restart'], settings: ['설정', 'Settings'], back: ['뒤로', 'Back'], on: ['켜짐', 'On'], off: ['꺼짐', 'Off'],
+  resume: ['계속하기', 'Resume'], restart: ['처음부터 다시', 'Restart'], settings: ['설정', 'Settings'], on: ['켜짐', 'On'], off: ['꺼짐', 'Off'],
   view: ['360도 화면. 드래그하거나 방향키로 둘러볼 수 있습니다.', '360-degree view. Drag or use the arrow keys to look around.'],
   nav: ['장소와 해설', 'Places and commentary'],
   list: ['해설 목록', 'Points of interest'], music: ['배경 음악', 'Background music'], ambient: ['현장음', 'Ambient sound'], full: ['전체 화면', 'Full screen'], vr: ['VR로 보기', 'View in VR'],
@@ -56,6 +56,7 @@ function applyLang() {
   for (const [id, k] of [['view', 'view'], ['bar', 'nav'], ['pClose', 'close'], ['pZoom', 'zoom'], ['pPrev', 'prevPhoto'], ['pNext', 'nextPhoto'], ['photo', 'photo'], ['phPrev', 'prevPhoto'], ['phNext', 'nextPhoto'], ['phClose', 'closePhoto']]) $(id).setAttribute('aria-label', tr(k));
   $('qClose').setAttribute('aria-label', tr('close'));
   for (const id of ['btnMusic', 'btnAmbient', 'btnFull']) { $(id).dataset.on = tr('on'); $(id).dataset.off = tr('off'); }
+  $('stTitle').textContent = tr('settings'); $('btnSettings').setAttribute('aria-label', tr('settings')); $('btnSettings').title = tr('settings'); $('stClose').setAttribute('aria-label', tr('close'));
   for (const b of $('iLang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 function setLang(l) {
@@ -239,7 +240,7 @@ function startAudio() {
 }
 function failAudio() { if (quiz) return failQuizSound(); if (!point || !audioOf(point) || audioErr) return; audioErr = true; $('pAudio').hidden = true; $('pErr').hidden = false; $('pErr').textContent = `${tr('noAudio')}: ${audioOf(point)}`; duck(false); drawXR(); }
 function closePoint() {
-  closeQuiz(); closeRite();
+  closeQuiz(); closeRite(); setSettings(false);
   if (!point) return;
   point = null; photoIdx = 0; audio.pause(); audio.removeAttribute('src'); audio.load();
   $('panel').hidden = true; $('photo').hidden = true; V.panel = null; duck(false);
@@ -278,7 +279,7 @@ function showPhoto(i) {
   if (big) set($('phImg'), $('phCap'));
   for (const b of ['pPrev', 'pNext', 'phPrev', 'phNext']) $(b).hidden = !many;
 }
-function zoomPhoto() { if ($('pImg').hidden) return; $('photo').hidden = false; showPhoto(photoIdx); $('phClose').focus(); }
+function zoomPhoto() { if ($('pImg').hidden) return; setSettings(false); $('photo').hidden = false; showPhoto(photoIdx); $('phClose').focus(); }
 function hidePhoto() { $('photo').hidden = true; if (point && !V.session) $('pZoom').focus({ preventScroll: true }); }
 $('pZoom').onclick = zoomPhoto;
 $('phClose').onclick = hidePhoto;
@@ -534,7 +535,8 @@ function drawRite(first) {
 // 끄는 동안은 창 전체에서 포인터를 받는다(카드가 다시 그려져도 끊기지 않게). 오른쪽 클릭·창 전환이면 그만둔다
 function dragStart(e, id, b) {
   if (e.button || !rite || rite.phase !== 'play' || rite.hold || rite.placed.has(id)) return;
-  dragEnd();
+  e.preventDefault();                       // 마우스로 끌 때 글자·그림이 선택되어 파랗게 칠해지지 않게
+  dragEnd(); getSelection().removeAllRanges();
   drag = { id, x0: e.clientX, y0: e.clientY, pid: e.pointerId, el: null, w: b.firstChild.getBoundingClientRect().width };
   addEventListener('pointermove', dragMove); addEventListener('pointerup', dragDrop); addEventListener('pointercancel', dragCancel);
   addEventListener('contextmenu', dragCancel, true); addEventListener('blur', dragCancel);
@@ -564,6 +566,8 @@ function dragEnd() {
 }
 function dropAt(cx, cy) {
   const b = $('rTable').getBoundingClientRect(), x = (cx - b.left) / b.width * TW, y = (cy - b.top) / b.height * TH;
+  const want = rite && rite.phase === 'play' && !rite.hold && RITE[rite.step];   // 빛나는 자리는 넓게 받는다
+  if (want) { const [fx, fy] = spotXY(want); if (Math.hypot(x - fx, (y - fy) * 1.2) < rowW(want) * 1.25) return want.id; }
   let best = null, bd = Infinity;
   for (const f of RITE) { const [fx, fy] = spotXY(f), d = Math.hypot(x - fx, (y - fy) * 1.5); if (d < bd) { bd = d; best = f; } }
   if (best && bd < rowW(best) * .7) return best.id;
@@ -723,28 +727,19 @@ const btnAt = (u, v) => xbtn.findIndex(b => u * XW >= b.x && u * XW <= b.x + b.w
 
 // ── 일시정지 (Esc) ─────────────────────────────────────
 // 아무 창·메뉴도 열려 있지 않을 때 Esc로 연다. 재생 중이던 영상(현장음)·배경 음악·해설을 멈췄다가 계속하기에서 다시 튼다
-// 설정(배경 음악, 현장음, 전체 화면)은 일시정지 메뉴 안에 있다
-let paused = null;   // {list: 멈춘 미디어(배경 음악 제외), focus: 돌아갈 곳, view: menu|settings}
+let paused = null;   // {list: 멈춘 미디어(배경 음악 제외), focus: 돌아갈 곳}
 function openPause() {
   if (paused || !started || EDIT || V.session || busy) return;
   const s = src[spotId], list = [audio, s && s.video].filter(m => m && !m.paused);
   for (const m of list) m.pause();
   music.pause();       // 배경 음악은 계속하기에서 설정(musicOn)대로 다시 튼다
   paused = { list, focus: document.activeElement };
-  keys.clear(); vel = [0, 0];
-  $('pause').hidden = false; drawPause('menu');
-}
-function drawPause(view) {
-  if (!paused) return;
-  const set = view === 'settings', from = paused.view;
-  paused.view = view;
+  keys.clear(); vel = [0, 0]; setSettings(false);
   const B = (k, fn, cls) => { const b = document.createElement('button'); b.textContent = tr(k); b.onclick = fn; if (cls) b.className = cls; return b; };
-  $('psTitle').textContent = tr(set ? 'settings' : 'pause');
-  $('psText').textContent = set ? '' : tr('pauseHint'); $('psText').hidden = set || !matchMedia('(pointer: fine)').matches;   // Esc 안내는 마우스가 있을 때만
-  $('psSet').hidden = !set;
-  $('psAct').replaceChildren(...(set ? [B('back', () => drawPause('menu'))]
-    : [B('resume', resume, 'primary'), B('settings', () => drawPause('settings')), B('restart', () => location.reload())]));   // 처음부터: 새로 불러와 시작 화면으로
-  (set ? $('psSet').querySelector('button:not([hidden])') : from === 'settings' ? $('psAct').children[1] : $('psAct').firstChild).focus();
+  $('psTitle').textContent = tr('pause');
+  $('psText').textContent = tr('pauseHint'); $('psText').hidden = !matchMedia('(pointer: fine)').matches;   // Esc 안내는 마우스가 있을 때만
+  $('psAct').replaceChildren(B('resume', resume, 'primary'), B('restart', () => location.reload()));   // 처음부터: 새로 불러와 시작 화면으로
+  $('pause').hidden = false; $('psAct').firstChild.focus();
 }
 function resume() {
   if (!paused) return;
@@ -755,8 +750,21 @@ function resume() {
 }
 $('pause').onclick = e => { if (e.target === $('pause')) resume(); };
 // 화면의 일시정지 버튼 (Esc가 없는 휴대폰용). 열린 해설·목록은 닫고 연다
-$('btnPause').onclick = () => { $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false); closePoint(); openPause(); };
+$('btnPause').onclick = () => { setSettings(false); $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false); closePoint(); openPause(); };
 if (EDIT) $('btnPause').hidden = true;
+$('spots').hidden = !EDIT;
+if (!EDIT) document.addEventListener('contextmenu', e => e.preventDefault());   // 투어에서는 오른쪽 클릭 메뉴를 열지 않는다(에디터는 글 칸 때문에 둔다)     // 왼쪽 아래 장소 버튼은 에디터에서만(투어는 바닥 화살표로 이동)
+
+// ── 설정 (오른쪽 위 톱니바퀴) ───────────────────────────
+// 배경 음악, 현장음, 전체 화면. 창 밖을 누르거나 Esc로 닫는다. 사진·일시정지·미니게임·퀴즈 창이 열려 있으면 숨는다(CSS)
+function setSettings(open) {
+  $('settings').hidden = !open; $('btnSettings').setAttribute('aria-expanded', open);
+  if (open) $('stList').querySelector('button:not([hidden])').focus();
+}
+$('btnSettings').onclick = () => setSettings($('settings').hidden);
+$('stClose').onclick = () => { setSettings(false); $('btnSettings').focus(); };
+document.addEventListener('pointerdown', e => { if (!$('settings').hidden && !e.target.closest('#settings,#btnSettings')) setSettings(false); }, true);
+if (EDIT) $('btnSettings').hidden = true;
 
 // ── 입력 ───────────────────────────────────────────────
 const view = $('view'), ptr = new Map();
@@ -801,7 +809,8 @@ view.addEventListener('wheel', e => { e.preventDefault(); if (!busy) zoom(Math.e
 const keys = new Set();
 addEventListener('keydown', e => {
   if (!started || e.target.closest?.('input,textarea,select,audio')) return;
-  if (paused) { if (e.key === 'Escape') { if (paused.view === 'settings') drawPause('menu'); else resume(); } return; }
+  if (paused) { if (e.key === 'Escape') resume(); return; }
+  if (!$('settings').hidden) { if (e.key === 'Escape') { setSettings(false); $('btnSettings').focus(); } return; }
   if (!$('photo').hidden) { if (e.key === 'Escape') hidePhoto(); else if (e.key === 'ArrowLeft') $('phPrev').hidden || $('phPrev').click(); else if (e.key === 'ArrowRight') $('phNext').hidden || $('phNext').click(); return; }
   if (rite) { if (e.key === 'Escape') endRite(); return; }
   if (quiz) { if (e.key === 'Escape') endQuiz(); return; }

@@ -23,6 +23,17 @@
 </nav>
 <div id="list" hidden></div>
 
+<button id="btnSettings" aria-label="설정" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.45 10.49 L22.11 10.68 L22.11 13.32 L19.45 13.51 L18.33 16.20 L20.09 18.22 L18.22 20.09 L16.20 18.33 L13.51 19.45 L13.32 22.11 L10.68 22.11 L10.49 19.45 L7.80 18.33 L5.78 20.09 L3.91 18.22 L5.67 16.20 L4.55 13.51 L1.89 13.32 L1.89 10.68 L4.55 10.49 L5.67 7.80 L3.91 5.78 L5.78 3.91 L7.80 5.67 L10.49 4.55 L10.68 1.89 L13.32 1.89 L13.51 4.55 L16.20 5.67 L18.22 3.91 L20.09 5.78 L18.33 7.80 Z M15.2 12a3.2 3.2 0 1 0 -6.4 0a3.2 3.2 0 1 0 6.4 0Z"/></svg></button>
+<section id="settings" hidden role="dialog" aria-labelledby="stTitle">
+  <button class="x" id="stClose">×</button>
+  <h2 id="stTitle">설정</h2>
+  <div id="stList">
+    <button id="btnMusic" aria-pressed="false">배경 음악</button>
+    <button id="btnAmbient" aria-pressed="false">현장음</button>
+    <button id="btnFull" aria-pressed="false">전체 화면</button>
+  </div>
+</section>
+
 <section id="panel" hidden role="dialog" aria-labelledby="pTitle">
   <header id="pHead">
   <button class="x" id="pClose" aria-label="닫기">×</button>
@@ -84,11 +95,6 @@
   <div id="psBox">
     <h2 id="psTitle"></h2>
     <p id="psText"></p>
-    <div id="psSet" hidden>
-      <button id="btnMusic" aria-pressed="false">배경 음악</button>
-      <button id="btnAmbient" aria-pressed="false">현장음</button>
-      <button id="btnFull" aria-pressed="false">전체 화면</button>
-    </div>
     <div id="psAct"></div>
   </div>
 </section>

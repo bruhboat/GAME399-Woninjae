@@ -16,12 +16,13 @@ button.primary:hover{background:#3a8b79}
 :lang(en) #plank{writing-mode:horizontal-tb;padding:8px 18px;letter-spacing:.01em;font-size:22px;max-width:max(200px,calc(100vw - 512px))}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:32px 24px max(16px,env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.5))}
 #bar>div{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+#tools{margin-left:auto}
 #spots button[aria-current]{border-color:var(--gold);color:var(--gold)}
 #tools button[aria-pressed=true]{border-color:var(--jade);background:var(--jade)}
 #list{position:fixed;right:24px;bottom:84px;background:rgba(27,23,19,.96);border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
 #list button{text-align:left;border-color:transparent;background:none}
 #list button:hover{background:rgba(255,255,255,.07)}
-#panel{--pp:24px;color-scheme:dark;position:fixed;right:24px;top:24px;width:min(440px,calc(100vw - 32px));background:rgba(27,23,19,.95);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;max-height:calc(100vh - 130px);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#panel{--pp:24px;color-scheme:dark;position:fixed;right:24px;top:84px;width:min(440px,calc(100vw - 32px));background:rgba(27,23,19,.95);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;max-height:calc(100vh - 190px);box-shadow:0 12px 36px rgba(0,0,0,.45)}
 /* 머리글은 불투명한 sticky 층으로 만들지 않는다: 일부 GPU에서 상하로 뒤집힌 자리에 흰 상자가 그려진다 */
 #pHead{position:relative;flex:none;padding:var(--pp) var(--pp) 0}
 #pScroll{min-height:0;overflow:auto;padding:0 var(--pp) var(--pp)}
@@ -70,7 +71,7 @@ button.primary:hover{background:#3a8b79}
 #qBody .score{font:700 44px/1.2 var(--serif);color:var(--gold)}
 #qBody .act{display:flex;gap:8px;flex-wrap:wrap}
 /* 제사상 차리기 */
-#rite{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(10,8,6,.66)}
+#rite{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(10,8,6,.66);user-select:none;-webkit-user-select:none}
 #rBox{position:relative;width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 26px;display:flex;flex-direction:column;gap:12px;background:rgba(27,23,19,.97);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.45);color-scheme:dark}
 #rTitle{margin:0 48px 0 0;font:700 24px/1.3 var(--serif);color:var(--gold)}
 #rTop{display:flex;gap:18px;align-items:stretch}
@@ -115,10 +116,20 @@ button.primary:hover{background:#3a8b79}
 #psText{margin:0 0 22px;font-size:14px;opacity:.85}
 #psAct{display:flex;flex-direction:column;gap:10px}
 #psAct button{width:100%;white-space:normal;font-size:17px;padding:10px 16px}
-#psSet{display:flex;flex-direction:column;gap:8px;margin:14px 0 18px}
-#psSet button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;padding:10px 16px;font-size:16px;text-align:left;white-space:normal}
-#psSet button::after{content:attr(data-off);flex:none;min-width:52px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:700;text-align:center;opacity:.75}
-#psSet button[aria-pressed=true]::after{content:attr(data-on);background:var(--jade);border-color:var(--jade);color:#fff;opacity:1}
+/* 설정: 오른쪽 위 톱니바퀴와 그 아래 창 */
+#btnSettings{position:fixed;right:24px;top:24px;z-index:15;width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(27,23,19,.85);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#btnSettings svg{width:26px;height:26px;fill:var(--paper);transition:transform .3s ease}
+#btnSettings:hover svg,#btnSettings[aria-expanded=true] svg{fill:var(--gold);transform:rotate(30deg)}
+#btnSettings[aria-expanded=true]{border-color:var(--gold)}
+.intro #btnSettings{display:none}
+/* 사진·일시정지·미니게임·퀴즈 창이 열려 있으면 숨긴다(창의 닫기 버튼과 겹치지 않게) */
+body:has(#photo:not([hidden]),#pause:not([hidden]),#rite:not([hidden]),#quiz:not([hidden])) :is(#btnSettings,#settings){display:none}
+#settings{position:fixed;right:24px;top:84px;z-index:16;width:min(300px,calc(100vw - 24px));padding:20px;background:rgba(27,23,19,.97);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.45);color-scheme:dark}
+#stTitle{margin:0 44px 14px 0;font:700 22px/1.3 var(--serif);color:var(--gold)}
+#stList{display:flex;flex-direction:column;gap:8px}
+#stList button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;padding:10px 16px;font-size:16px;text-align:left;white-space:normal}
+#stList button::after{content:attr(data-off);flex:none;min-width:52px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:700;text-align:center;opacity:.75}
+#stList button[aria-pressed=true]::after{content:attr(data-on);background:var(--jade);border-color:var(--jade);color:#fff;opacity:1}
 #intro{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(15,12,9,.62)}
 #iTitle{margin:0;font:700 clamp(34px,6vw,64px)/1.2 var(--serif);color:var(--gold);text-wrap:balance}
 #iSub{margin:12px 0 28px;font-size:18px}
@@ -139,6 +150,7 @@ button.primary:hover{background:#3a8b79}
   #list{right:12px;bottom:128px}
   #quiz{padding:12px}#qBox{padding:20px;max-height:calc(100vh - 24px)}#qBody .q{font-size:17px}
   #photo{padding:60px 8px 8px}.nav{width:40px}
+  #btnSettings{right:12px;top:12px;width:44px;height:44px}#settings{right:12px;top:64px}
   #rite{padding:8px}#rBox{padding:16px;max-height:calc(100vh - 16px);gap:10px}
   #rNpc{width:78px;height:104px}#rText{font-size:15px}#rSay{padding:10px 14px}
   #rTable{min-width:100%}#rFoods{grid-template-columns:repeat(4,minmax(0,1fr))}
