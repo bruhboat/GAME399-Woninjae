@@ -11,7 +11,9 @@ try { V = new Viewer($('view')); } catch (e) { $('iTitle').textContent = e.messa
 // 내용은 tour.js 의 같은 이름 + En (labelEn, textEn ...) 을 쓰고, 비어 있으면 한국어를 보여 준다
 const UI = {
   start: ['둘러보기 시작', 'Start the tour'],
-  hint: ['드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동', 'Drag to look around · Scroll to zoom · Follow the floor arrows to move'],
+  hint: ['드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동 · Esc로 일시정지', 'Drag to look around · Scroll to zoom · Follow the floor arrows to move · Esc to pause'],
+  pause: ['일시정지', 'Paused'], pauseHint: ['Esc를 누르면 계속합니다.', 'Press Esc to resume.'],
+  resume: ['계속하기', 'Resume'], restart: ['처음부터 다시', 'Restart'],
   view: ['360도 화면. 드래그하거나 방향키로 둘러볼 수 있습니다.', '360-degree view. Drag or use the arrow keys to look around.'],
   nav: ['장소와 해설', 'Places and commentary'],
   list: ['해설 목록', 'Points of interest'], music: ['배경 음악', 'Background music'], ambient: ['현장음', 'Ambient sound'], full: ['전체 화면', 'Full screen'], vr: ['VR로 보기', 'View in VR'],
@@ -710,6 +712,28 @@ function drawXR() {
 }
 const btnAt = (u, v) => xbtn.findIndex(b => u * XW >= b.x && u * XW <= b.x + b.w && v * xh >= b.y && v * xh <= b.y + b.h);
 
+// ── 일시정지 (Esc) ─────────────────────────────────────
+// 아무 창·메뉴도 열려 있지 않을 때 Esc로 연다. 재생 중이던 영상(현장음)·배경 음악·해설을 멈췄다가 계속하기에서 다시 튼다
+let paused = null;   // {list: 멈춘 미디어, focus: 돌아갈 곳}
+function openPause() {
+  if (paused || !started || EDIT || V.session || busy) return;
+  const s = src[spotId], list = [audio, music, s && s.video].filter(m => m && !m.paused);
+  for (const m of list) m.pause();
+  paused = { list, focus: document.activeElement };
+  keys.clear(); vel = [0, 0];
+  const B = (k, fn, cls) => { const b = document.createElement('button'); b.textContent = tr(k); b.onclick = fn; if (cls) b.className = cls; return b; };
+  $('psTitle').textContent = tr('pause'); $('psText').textContent = tr('pauseHint');
+  $('psAct').replaceChildren(B('resume', resume, 'primary'), B('restart', () => location.reload()));   // 처음부터: 새로 불러와 시작 화면으로
+  $('pause').hidden = false; $('psAct').firstChild.focus();
+}
+function resume() {
+  if (!paused) return;
+  const p = paused; paused = null; $('pause').hidden = true;
+  for (const m of p.list) m.play().catch(() => {});
+  (p.focus && p.focus.isConnected && p.focus !== document.body ? p.focus : view).focus({ preventScroll: true });
+}
+$('pause').onclick = e => { if (e.target === $('pause')) resume(); };
+
 // ── 입력 ───────────────────────────────────────────────
 const view = $('view'), ptr = new Map();
 let moved = 0, pinch = 0, hoverItem = null, vel = [0, 0], velT = 0;
@@ -753,10 +777,16 @@ view.addEventListener('wheel', e => { e.preventDefault(); if (!busy) zoom(Math.e
 const keys = new Set();
 addEventListener('keydown', e => {
   if (!started || e.target.closest?.('input,textarea,select,audio')) return;
+  if (paused) { if (e.key === 'Escape') resume(); return; }
   if (!$('photo').hidden) { if (e.key === 'Escape') hidePhoto(); else if (e.key === 'ArrowLeft') $('phPrev').hidden || $('phPrev').click(); else if (e.key === 'ArrowRight') $('phNext').hidden || $('phNext').click(); return; }
   if (rite) { if (e.key === 'Escape') endRite(); return; }
   if (quiz) { if (e.key === 'Escape') endQuiz(); return; }
-  if (e.key === 'Escape') { closePoint(); return; }
+  if (e.key === 'Escape') {      // 열린 것이 있으면 닫고, 아무것도 없을 때만 일시정지
+    if (point) closePoint();
+    else if (!$('list').hidden) { $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false); }
+    else openPause();
+    return;
+  }
   if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); }
 });
 addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
@@ -793,7 +823,7 @@ function setMusic(on) {
 function failMusic() { if (!musicOn) return; setMusic(false); note(tr('noMusic')); setTimeout(() => note(''), 4000); }
 music.addEventListener('error', failMusic);
 $('btnMusic').onclick = () => setMusic(!musicOn);
-document.addEventListener('visibilitychange', () => { if (V.session) return; if (document.hidden) music.pause(); else if (musicOn) music.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (V.session) return; if (document.hidden) music.pause(); else if (musicOn && !paused) music.play().catch(() => {}); });
 $('btnAmbient').onclick = () => { ambient = !ambient; $('btnAmbient').setAttribute('aria-pressed', ambient); const s = src[spotId]; if (s) s.video.muted = !ambient; };
 $('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 if (!document.fullscreenEnabled) $('btnFull').hidden = true;
@@ -825,7 +855,7 @@ function begin() {
 $('iStart').onclick = begin;
 $('iLang').hidden = false;
 for (const b of $('iLang').children) b.onclick = () => setLang(b.dataset.lang);
-document.addEventListener('visibilitychange', () => { const s = src[spotId]; if (!s || V.session) return; if (document.hidden) { s.video.pause(); audio.pause(); } else s.video.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { const s = src[spotId]; if (!s || V.session) return; if (document.hidden) { s.video.pause(); audio.pause(); } else if (!paused) s.video.play().catch(() => {}); });
 V.itemAlpha = 0;
 go(T.start);
 function refresh() { if (!spotId) return; if (!busy) setItems(spotId); applyLang(); $('plank').textContent = L(T.spots[spotId], 'name'); renderNav(); }
