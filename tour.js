@@ -150,7 +150,7 @@ window.TOUR = {
           "pitch": -0.1,
           "text": "명인승휴 유래천력 (明禋承休 有來千曆)\n\n\"명인사(明禋舍), 승휴당(承休堂)과 함께 천년 만년 유지하리라.\"\n\n주련은 기둥에 세로로 걸어 두는 글귀입니다. 이 구절에는 원인재 경내의 두 건물 이름이 들어 있습니다. '명인'은 정결하게 올리는 제사를, '승휴'는 조상의 복을 이어받음을 뜻하며, 조상을 모시는 일이 오래도록 이어지기를 바라는 마음을 담고 있습니다.",
           "textEn": "Myeongin seunghyu, yurae cheollyeok (明禋承休 有來千曆)\n\n\"Together, Myeonginsa (明禋舍) and Seunghyudang (承休堂) will endure for thousands of years.\"\n\nJuryeon are lines of verse hung vertically on the pillars of a building. This one contains the names of two buildings in the Woninjae compound. 'Myeongin' means a rite offered with purity, and 'seunghyu' means receiving the blessings handed down by one's ancestors. The line expresses the wish that the rites for the ancestors will continue for ages to come.",
-          "audio": "",
+          "audio": "media/audio/주련_1.wav",
           "photos": [
             {
               "src": "media/photo/KakaoTalk_20261123_232125428.jpg",
