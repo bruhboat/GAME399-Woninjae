@@ -12,8 +12,8 @@ try { V = new Viewer($('view')); } catch (e) { $('iTitle').textContent = e.messa
 const UI = {
   start: ['둘러보기 시작', 'Start the tour'],
   hint: ['드래그로 둘러보기 · 휠로 확대 · 바닥 화살표로 이동 · Esc로 일시정지', 'Drag to look around · Scroll to zoom · Follow the floor arrows to move · Esc to pause'],
-  pause: ['일시정지', 'Paused'], pauseHint: ['Esc를 누르면 계속합니다.', 'Press Esc to resume.'],
-  resume: ['계속하기', 'Resume'], restart: ['처음부터 다시', 'Restart'],
+  pause: ['일시정지', 'Paused'], pauseBtn: ['일시정지', 'Pause'], pauseHint: ['Esc를 누르면 계속합니다.', 'Press Esc to resume.'],
+  resume: ['계속하기', 'Resume'], restart: ['처음부터 다시', 'Restart'], settings: ['설정', 'Settings'], back: ['뒤로', 'Back'], on: ['켜짐', 'On'], off: ['꺼짐', 'Off'],
   view: ['360도 화면. 드래그하거나 방향키로 둘러볼 수 있습니다.', '360-degree view. Drag or use the arrow keys to look around.'],
   nav: ['장소와 해설', 'Places and commentary'],
   list: ['해설 목록', 'Points of interest'], music: ['배경 음악', 'Background music'], ambient: ['현장음', 'Ambient sound'], full: ['전체 화면', 'Full screen'], vr: ['VR로 보기', 'View in VR'],
@@ -52,9 +52,10 @@ const quizAt = id => !!T.quiz && T.quiz.spot === id && (EDIT ? quizItems().lengt
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = $('iTitle').textContent = L(T, 'title'); $('iSub').textContent = L(T, 'subtitle');
-  for (const [id, k] of [['iStart', 'start'], ['iHint', 'hint'], ['btnList', 'list'], ['btnMusic', 'music'], ['btnAmbient', 'ambient'], ['btnFull', 'full'], ['btnVR', 'vr'], ['pMore', 'more']]) $(id).textContent = tr(k);
+  for (const [id, k] of [['iStart', 'start'], ['iHint', 'hint'], ['btnList', 'list'], ['btnMusic', 'music'], ['btnAmbient', 'ambient'], ['btnFull', 'full'], ['btnVR', 'vr'], ['btnPause', 'pauseBtn'], ['pMore', 'more']]) $(id).textContent = tr(k);
   for (const [id, k] of [['view', 'view'], ['bar', 'nav'], ['pClose', 'close'], ['pZoom', 'zoom'], ['pPrev', 'prevPhoto'], ['pNext', 'nextPhoto'], ['photo', 'photo'], ['phPrev', 'prevPhoto'], ['phNext', 'nextPhoto'], ['phClose', 'closePhoto']]) $(id).setAttribute('aria-label', tr(k));
   $('qClose').setAttribute('aria-label', tr('close'));
+  for (const id of ['btnMusic', 'btnAmbient', 'btnFull']) { $(id).dataset.on = tr('on'); $(id).dataset.off = tr('off'); }
   for (const b of $('iLang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 function setLang(l) {
@@ -521,7 +522,6 @@ function drawRite(first) {
     b.dataset.k = id; b.disabled = done; b.setAttribute('aria-pressed', String(r.pick === id));
     b.onclick = () => { if (performance.now() - noClick < 400) return; ritePick(id); if (rite && rite.pick === id && $('rLayer').querySelector('.ghost')) $('rLayer').querySelector('.ghost').focus({ preventScroll: true }); };
     b.onpointerdown = e => dragStart(e, id, b);
-    b.onpointermove = dragMove; b.onpointerup = dragDrop; b.onpointercancel = dragEnd;
     return b;
   }));
   $('rNote').textContent = tr('riteNote');
@@ -531,11 +531,15 @@ function drawRite(first) {
   else if (keep) keep.focus({ preventScroll: true });
   else if (fk) ($('rAct').firstChild || $('rLayer').querySelector('.ghost') || $('rClose')).focus({ preventScroll: true });
 }
+// 끄는 동안은 창 전체에서 포인터를 받는다(카드가 다시 그려져도 끊기지 않게). 오른쪽 클릭·창 전환이면 그만둔다
 function dragStart(e, id, b) {
   if (e.button || !rite || rite.phase !== 'play' || rite.hold || rite.placed.has(id)) return;
+  dragEnd();
   drag = { id, x0: e.clientX, y0: e.clientY, pid: e.pointerId, el: null, w: b.firstChild.getBoundingClientRect().width };
-  try { b.setPointerCapture(e.pointerId); } catch (_) {}
+  addEventListener('pointermove', dragMove); addEventListener('pointerup', dragDrop); addEventListener('pointercancel', dragCancel);
+  addEventListener('contextmenu', dragCancel, true); addEventListener('blur', dragCancel);
 }
+function dragCancel(e) { if (!drag) return; if (e && e.type === 'contextmenu') e.preventDefault(); dragEnd(); }
 function dragMove(e) {
   if (!drag || drag.pid !== e.pointerId) return;
   if (!drag.el) {
@@ -552,7 +556,12 @@ function dragDrop(e) {
   if (!d.el) return;       // 끌지 않고 누르면 click 으로 고른다
   noClick = performance.now(); riteTry(d.id, dropAt(e.clientX, e.clientY));
 }
-function dragEnd() { if (!drag) return; if (drag.el) drag.el.remove(); drag = null; const g = $('rLayer').querySelector('.ghost'); if (g) g.classList.remove('hot'); }
+function dragEnd() {
+  removeEventListener('pointermove', dragMove); removeEventListener('pointerup', dragDrop); removeEventListener('pointercancel', dragCancel);
+  removeEventListener('contextmenu', dragCancel, true); removeEventListener('blur', dragCancel);
+  for (const el of document.querySelectorAll('.rDrag')) el.remove();      // 남은 그림이 없게 모두 지운다
+  drag = null; const g = $('rLayer').querySelector('.ghost'); if (g) g.classList.remove('hot');
+}
 function dropAt(cx, cy) {
   const b = $('rTable').getBoundingClientRect(), x = (cx - b.left) / b.width * TW, y = (cy - b.top) / b.height * TH;
   let best = null, bd = Infinity;
@@ -714,25 +723,40 @@ const btnAt = (u, v) => xbtn.findIndex(b => u * XW >= b.x && u * XW <= b.x + b.w
 
 // ── 일시정지 (Esc) ─────────────────────────────────────
 // 아무 창·메뉴도 열려 있지 않을 때 Esc로 연다. 재생 중이던 영상(현장음)·배경 음악·해설을 멈췄다가 계속하기에서 다시 튼다
-let paused = null;   // {list: 멈춘 미디어, focus: 돌아갈 곳}
+// 설정(배경 음악, 현장음, 전체 화면)은 일시정지 메뉴 안에 있다
+let paused = null;   // {list: 멈춘 미디어(배경 음악 제외), focus: 돌아갈 곳, view: menu|settings}
 function openPause() {
   if (paused || !started || EDIT || V.session || busy) return;
-  const s = src[spotId], list = [audio, music, s && s.video].filter(m => m && !m.paused);
+  const s = src[spotId], list = [audio, s && s.video].filter(m => m && !m.paused);
   for (const m of list) m.pause();
+  music.pause();       // 배경 음악은 계속하기에서 설정(musicOn)대로 다시 튼다
   paused = { list, focus: document.activeElement };
   keys.clear(); vel = [0, 0];
+  $('pause').hidden = false; drawPause('menu');
+}
+function drawPause(view) {
+  if (!paused) return;
+  const set = view === 'settings', from = paused.view;
+  paused.view = view;
   const B = (k, fn, cls) => { const b = document.createElement('button'); b.textContent = tr(k); b.onclick = fn; if (cls) b.className = cls; return b; };
-  $('psTitle').textContent = tr('pause'); $('psText').textContent = tr('pauseHint');
-  $('psAct').replaceChildren(B('resume', resume, 'primary'), B('restart', () => location.reload()));   // 처음부터: 새로 불러와 시작 화면으로
-  $('pause').hidden = false; $('psAct').firstChild.focus();
+  $('psTitle').textContent = tr(set ? 'settings' : 'pause');
+  $('psText').textContent = set ? '' : tr('pauseHint'); $('psText').hidden = set || !matchMedia('(pointer: fine)').matches;   // Esc 안내는 마우스가 있을 때만
+  $('psSet').hidden = !set;
+  $('psAct').replaceChildren(...(set ? [B('back', () => drawPause('menu'))]
+    : [B('resume', resume, 'primary'), B('settings', () => drawPause('settings')), B('restart', () => location.reload())]));   // 처음부터: 새로 불러와 시작 화면으로
+  (set ? $('psSet').querySelector('button:not([hidden])') : from === 'settings' ? $('psAct').children[1] : $('psAct').firstChild).focus();
 }
 function resume() {
   if (!paused) return;
   const p = paused; paused = null; $('pause').hidden = true;
   for (const m of p.list) m.play().catch(() => {});
+  if (musicOn) setMusic(true);
   (p.focus && p.focus.isConnected && p.focus !== document.body ? p.focus : view).focus({ preventScroll: true });
 }
 $('pause').onclick = e => { if (e.target === $('pause')) resume(); };
+// 화면의 일시정지 버튼 (Esc가 없는 휴대폰용). 열린 해설·목록은 닫고 연다
+$('btnPause').onclick = () => { $('list').hidden = true; $('btnList').setAttribute('aria-expanded', false); closePoint(); openPause(); };
+if (EDIT) $('btnPause').hidden = true;
 
 // ── 입력 ───────────────────────────────────────────────
 const view = $('view'), ptr = new Map();
@@ -777,7 +801,7 @@ view.addEventListener('wheel', e => { e.preventDefault(); if (!busy) zoom(Math.e
 const keys = new Set();
 addEventListener('keydown', e => {
   if (!started || e.target.closest?.('input,textarea,select,audio')) return;
-  if (paused) { if (e.key === 'Escape') resume(); return; }
+  if (paused) { if (e.key === 'Escape') { if (paused.view === 'settings') drawPause('menu'); else resume(); } return; }
   if (!$('photo').hidden) { if (e.key === 'Escape') hidePhoto(); else if (e.key === 'ArrowLeft') $('phPrev').hidden || $('phPrev').click(); else if (e.key === 'ArrowRight') $('phNext').hidden || $('phNext').click(); return; }
   if (rite) { if (e.key === 'Escape') endRite(); return; }
   if (quiz) { if (e.key === 'Escape') endQuiz(); return; }
@@ -818,6 +842,7 @@ function setMusic(on) {
   musicOn = on; $('btnMusic').setAttribute('aria-pressed', on);
   if (!on) { music.pause(); return; }
   if (!music.getAttribute('src')) music.src = MUSIC;
+  if (paused) return;      // 일시정지 중에는 계속하기에서 튼다
   music.play().catch(e => { if (musicOn && e.name !== 'AbortError') failMusic(); });
 }
 function failMusic() { if (!musicOn) return; setMusic(false); note(tr('noMusic')); setTimeout(() => note(''), 4000); }
@@ -827,6 +852,7 @@ document.addEventListener('visibilitychange', () => { if (V.session) return; if 
 $('btnAmbient').onclick = () => { ambient = !ambient; $('btnAmbient').setAttribute('aria-pressed', ambient); const s = src[spotId]; if (s) s.video.muted = !ambient; };
 $('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 if (!document.fullscreenEnabled) $('btnFull').hidden = true;
+document.addEventListener('fullscreenchange', () => $('btnFull').setAttribute('aria-pressed', !!document.fullscreenElement));
 
 // ── VR ─────────────────────────────────────────────────
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('btnVR').hidden = !ok; }).catch(() => {});

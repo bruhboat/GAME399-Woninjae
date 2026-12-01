@@ -17,10 +17,8 @@
   <div id="spots"></div>
   <div id="tools">
     <button id="btnList" aria-expanded="false">해설 목록</button>
-    <button id="btnMusic" aria-pressed="false">배경 음악</button>
-    <button id="btnAmbient" aria-pressed="false">현장음</button>
-    <button id="btnFull">전체 화면</button>
     <button id="btnVR" hidden>VR로 보기</button>
+    <button id="btnPause">일시정지</button>
   </div>
 </nav>
 <div id="list" hidden></div>
@@ -86,6 +84,11 @@
   <div id="psBox">
     <h2 id="psTitle"></h2>
     <p id="psText"></p>
+    <div id="psSet" hidden>
+      <button id="btnMusic" aria-pressed="false">배경 음악</button>
+      <button id="btnAmbient" aria-pressed="false">현장음</button>
+      <button id="btnFull" aria-pressed="false">전체 화면</button>
+    </div>
     <div id="psAct"></div>
   </div>
 </section>
